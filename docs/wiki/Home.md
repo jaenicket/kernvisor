@@ -10,6 +10,7 @@ Dieses Wiki beschreibt **Version 0.67**.
 |---|---|
 | KernVisor auf einen Rechner bringen | [[Installation]] |
 | mich anmelden und die erste VM starten | [[Erste Schritte\|Erste-Schritte]] |
+| eine VM nur mit der Tastatur am Host installieren | [[VM an der Konsole installieren\|VM-an-der-Konsole-installieren]] |
 | eine VM einstellen, vergrößern oder anhalten | [[Virtuelle Maschinen\|Virtuelle-Maschinen]] |
 | Prozessor, Speicher und Netzwerk-Tempo verteilen | [[Ressourcen verteilen\|Ressourcen-verteilen]] |
 | VMs voneinander trennen oder VLANs nutzen | [[Netzwerke]] |
@@ -28,4 +29,4 @@ Dieses Wiki beschreibt **Version 0.67**.
 
 > KernVisor ist bisher in Emulatoren geprüft, noch nicht auf echter Hardware. Nutze es zum Lernen und Ausprobieren und bewahre wichtige Daten an einem anderen Ort auf.
 
-Die Screenshots zeigen die Weboberfläche von Version 0.67 mit Beispieldaten. Vier Bilder stammen aus früheren Versionen und sind entsprechend gekennzeichnet.
+Die Screenshots zeigen die Weboberfläche von Version 0.67 mit Beispieldaten. Die Bilder der Konsole zeigen den echten Bildschirm des Hosts. Drei Bilder stammen aus früheren Versionen und sind entsprechend gekennzeichnet.

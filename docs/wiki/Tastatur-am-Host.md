@@ -2,7 +2,9 @@ Fast alles geht auch direkt am Bildschirm des Hosts, ohne Netzwerk.
 
 ![Hauptbildschirm am Host](https://raw.githubusercontent.com/jaenicket/kernvisor/main/docs/wiki/bilder/bildschirm-am-host.png)
 
-*Aufnahme aus Version 0.29*
+*Aufnahme aus Version 0.67*
+
+Schritt für Schritt mit Bildern: [[VM an der Konsole installieren|VM-an-der-Konsole-installieren]].
 
 | Taste | Wirkung |
 |---|---|

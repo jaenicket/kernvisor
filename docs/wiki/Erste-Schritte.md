@@ -1,4 +1,4 @@
-In vier Schritten von der Installation zur ersten laufenden VM.
+In vier Schritten von der Installation zur ersten laufenden VM. Lieber ohne Browser? Dann hilft [[VM an der Konsole installieren|VM-an-der-Konsole-installieren]].
 
 ## 1. Passwort am Host festlegen
 

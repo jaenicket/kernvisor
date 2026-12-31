@@ -3,6 +3,7 @@
 **Einstieg**
 - [[Installation]]
 - [[Erste Schritte|Erste-Schritte]]
+- [[VM an der Konsole installieren|VM-an-der-Konsole-installieren]]
 
 **VMs**
 - [[Virtuelle Maschinen|Virtuelle-Maschinen]]
