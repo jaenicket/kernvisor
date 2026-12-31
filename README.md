@@ -542,3 +542,6 @@ Quellen: `apt source linux busybox grub2`. Bildschirmschrift: Terminus (SIL OFL 
 ## Aufbau
 `boot.S` Start und VM-Eintritt · `vmx.c` Intel · `svm.c` AMD · `smp.c` Prozessorkerne · `vm.c` Geräte und Scheduler · `pcdev.c` PC-Geräte für fremde Systeme · `ova.c` OVA und VMDK · `zip.c` Deflate · `apic.c` Interrupts · `flash.c` Speicher der UEFI-Einstellungen und Secure Boot · `tpm.c`, `tpm/` TPM 2.0 · `e1000.c` Intel-Netzwerkkarte · `snap.c` Snapshots · `clock.c` Uhr, Zeitzone und Zeitabgleich · `suspend.c` Anhalten und Fortsetzen · `backup.c` Sicherungsdateien · `move.c` Übernahme von einem anderen Host · `store.c` Partitionen, Datenspeicher,
 Installation · `net.c` Switch und TCP/IP · `ip6.c` IPv6 des Hosts · `nic.c` Netzwerkkarten · `tls.c` Verschlüsselung · `web.c`, `page.html` Weboberfläche · `block.c` SATA/NVMe · `mir.c` Spiegel · `ntfs.c` NTFS · `fat.c` Dateien auf USB-Sticks · `xhci.c`, `input.c` Tastatur · `usb2.c` ältere USB-Controller · `con.c` Bildschirm · `ui.c` Oberfläche
+
+## Lizenz
+Der eigene Code von KernVisor steht unter der [MIT-Lizenz](LICENSE). Für fremde Bestandteile gelten eigene Lizenzen, siehe [Lizenzhinweise](LIZENZHINWEISE.md).
