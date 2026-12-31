@@ -25,7 +25,8 @@ KernVisor uses **hardware-assisted virtualization**, the virtualization function
 - **Full virtualization:** Guest systems run unmodified. KernVisor emulates PC devices such as IDE, AHCI and an Intel network card itself.
 - **Faster with virtio:** If the guest has virtio drivers, it can use virtio devices for disk and network (paravirtualization).
 - **Third-party components in the VMs:** SeaBIOS or OVMF serves as the firmware. The bundled Linux is only a guest system.
-- **QEMU and Bochs** are used for testing only and are not part of KernVisor.
+- **No KVM or QEMU source code:** Neither is part of the kernel. KernVisor does reproduce two **interfaces** known from emulators, because the firmware expects them: QEMU's `fw_cfg` and the Bochs graphics extension. The code for both is its own.
+- **QEMU and Bochs** serve as test environments. The patches in `tests/` modify QEMU for this purpose, are under its license (GPL-2.0) and are not included in the ISO.
 
 ## Installation
 1. Write the ISO to a USB stick (Rufus in DD mode, balenaEtcher or `dd`), or insert it as a CD in a test VM.
