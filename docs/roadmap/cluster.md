@@ -178,7 +178,7 @@ This assumes three hosts and level 3 with two copies.
 
 | Available | Still needed |
 |---|---|
-| A flush from the VM reaches the disk (`disk_flush`) | the same over the network to the copies |
+| A flush from the VM reaches the disk with SATA and NVMe (`disk_flush`) | the same over the network to the copies |
 | Mirror across two disks with a state record and resync (`mir.c`) | copies on other hosts, per VM instead of for the whole datastore |
 | List of changed blocks (`bk_dirty`) | stored permanently, for several targets at once |
 | Settings in two copies with a checksum (`store.c`) | a shared log with a majority |

@@ -77,7 +77,7 @@
 ### VM disks on shared storage
 
 - **Today:** VMs are stored on the host's disks; the NAS is used for backups.
-- **Goal:** run VMs directly from network storage, via NFS or iSCSI.
+- **Goal:** run VMs directly from network storage, via iSCSI, Fibre Channel or NFS. Details are in the [storage concept](storage.md).
 - **Important for:** the cluster, where it is one of the three options.
 
 ### Documented interface for your own scripts

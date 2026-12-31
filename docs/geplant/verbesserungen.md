@@ -77,7 +77,7 @@
 ### VM-Festplatten auf gemeinsamem Speicher
 
 - **Heute:** VMs liegen auf den Datenträgern des Hosts, das NAS dient für Sicherungen.
-- **Ziel:** VMs direkt von einem Netzlaufwerk betreiben, über NFS oder iSCSI.
+- **Ziel:** VMs direkt von einem Netzlaufwerk betreiben, über iSCSI, Fibre Channel oder NFS. Einzelheiten stehen im [Speicherkonzept](speicher.md).
 - **Wichtig für:** Cluster, dort ist es einer der drei Wege.
 
 ### Dokumentierte Schnittstelle für eigene Skripte

@@ -178,7 +178,7 @@ Angenommen sind drei Hosts und Stufe 3 mit zwei Kopien.
 
 | Vorhanden | Noch nötig |
 |---|---|
-| Flush der VM geht bis zum Datenträger durch (`disk_flush`) | dasselbe über das Netzwerk zu den Kopien |
+| Flush der VM geht bei SATA und NVMe bis zum Datenträger durch (`disk_flush`) | dasselbe über das Netzwerk zu den Kopien |
 | Spiegel über zwei Datenträger mit Merkblock und Abgleich (`mir.c`) | Kopien auf anderen Hosts, je VM statt für den ganzen Datenspeicher |
 | Liste geänderter Blöcke (`bk_dirty`) | dauerhaft gespeichert, für mehrere Ziele zugleich |
 | Einstellungen in zwei Kopien mit Prüfsumme (`store.c`) | gemeinsames Protokoll mit Mehrheit |

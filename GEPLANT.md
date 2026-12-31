@@ -9,6 +9,7 @@ Diese Liste zeigt, was für KernVisor vorgesehen ist. Die Reihenfolge ist ein Vo
 - [ ] **Schrittweise Umsetzung in Rust:** Zuerst wechseln die Teile, die fremde Dateien und Netzwerkdaten verarbeiten. So schützt die Sprache dort, wo es am meisten nützt, und KernVisor bleibt durchgehend lauffähig. [Vorschläge zur Umsetzung](docs/geplant/rust.md)
 - [ ] **Betrieb als Cluster:** Fällt ein Host aus, starten seine VMs automatisch auf einem anderen. Wichtige VMs speichern gleichzeitig auf mehreren Hosts, damit gespeicherte Daten erhalten bleiben. [Ausführliches Konzept](docs/geplant/cluster.md)
 - [ ] **Integrierte Firewall für Hosts und VMs:** Einfache Regeln legen fest, wer den Host erreicht und welche Verbindungen jede VM annehmen und aufbauen darf. Der Schutz wirkt außerhalb des Gastsystems und lässt sich von dort nicht abschalten. [Vorschläge zur Umsetzung](docs/geplant/firewall.md)
+- [ ] **Externer Speicher über Fibre Channel und S3:** Sicherungen liegen verschlüsselt und vor dem Löschen geschützt auf S3. Laufende VMs nutzen gemeinsamen Speicher über iSCSI und Fibre Channel. [Ausführliches Konzept](docs/geplant/speicher.md)
 
 ## Wichtige Verbesserungen
 

@@ -9,6 +9,7 @@ This list shows what is planned for KernVisor. The order is a suggestion; there 
 - [ ] **Step-by-step move to Rust:** The parts that process untrusted files and network data move first. The language thus protects where it helps most, and KernVisor stays usable throughout. [Proposals](docs/roadmap/rust.md)
 - [ ] **Cluster operation:** If a host fails, its VMs restart automatically on another one. Important VMs store their data on several hosts at once, so that saved data survives. [Detailed concept](docs/roadmap/cluster.md)
 - [ ] **Built-in firewall for hosts and VMs:** Simple rules define who can reach the host and which connections each VM may accept and open. The protection works outside the guest and cannot be turned off from there. [Proposals](docs/roadmap/firewall.md)
+- [ ] **External storage over Fibre Channel and S3:** Backups are stored on S3, encrypted and protected against deletion. Running VMs use shared storage over iSCSI and Fibre Channel. [Detailed concept](docs/roadmap/storage.md)
 
 ## Important improvements
 
