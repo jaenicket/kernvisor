@@ -2,7 +2,7 @@
 
 [English](../roadmap/improvements.md) · **Deutsch**
 
-**Status:** Vorschläge auf Grundlage von Version 0.67. Sie ergänzen die beiden großen Vorhaben [Rust](rust.md) und [Cluster](cluster.md).
+**Status:** Vorschläge auf Grundlage von Version 0.67. Sie ergänzen die großen Vorhaben [Rust](rust.md), [Cluster](cluster.md) und [Firewall](firewall.md).
 
 ## Zuerst: eine verlässliche Grundlage
 

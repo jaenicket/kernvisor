@@ -8,6 +8,7 @@ This list shows what is planned for KernVisor. The order is a suggestion; there 
 
 - [ ] **Step-by-step move to Rust:** The parts that process untrusted files and network data move first. The language thus protects where it helps most, and KernVisor stays usable throughout. [Proposals](docs/roadmap/rust.md)
 - [ ] **Cluster operation:** Several hosts work as a group and continuously synchronize their settings and VMs. [Proposals](docs/roadmap/cluster.md)
+- [ ] **Built-in firewall for hosts and VMs:** Simple rules define who can reach the host and which connections each VM may accept and open. The protection works outside the guest and cannot be turned off from there. [Proposals](docs/roadmap/firewall.md)
 
 ## Important improvements
 

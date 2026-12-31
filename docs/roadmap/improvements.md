@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](../geplant/verbesserungen.md)
 
-**Status:** Proposals based on version 0.67. They complement the two major projects, [Rust](rust.md) and [cluster](cluster.md).
+**Status:** Proposals based on version 0.67. They complement the major projects [Rust](rust.md), [cluster](cluster.md) and [firewall](firewall.md).
 
 ## First: a reliable foundation
 
