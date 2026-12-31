@@ -21,6 +21,7 @@ Dieses Wiki beschreibt **Version 0.67**.
 | sehen, wie es dem Host geht | [[Auslastung und Alarme\|Auslastung-und-Alarme]] |
 | Uhr, Spiegel, Wartung und Protokoll einrichten | [[Host verwalten\|Host-verwalten]] |
 | direkt am Bildschirm des Hosts arbeiten | [[Tastatur am Host\|Tastatur-am-Host]] |
+| KernVisor mit ESXi und Proxmox vergleichen | [[Vergleich]] |
 | eine Frage klären oder Grenzen nachlesen | [[Hilfe und Grenzen\|Hilfe-und-Grenzen]] |
 
 ## Gut zu wissen

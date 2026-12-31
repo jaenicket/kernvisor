@@ -23,3 +23,4 @@
 
 **Hilfe**
 - [[Hilfe und Grenzen|Hilfe-und-Grenzen]]
+- [[Vergleich mit ESXi und Proxmox|Vergleich]]
