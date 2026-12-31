@@ -7,6 +7,20 @@ Ein eigenständiger Typ-1-Hypervisor für x86-64 mit eigenem Kernel. Er ist aus 
 
 **Herunterladen:** Fertige ISO-Dateien stehen unter [Releases](https://github.com/jaenicket/kernvisor/releases). Bebilderte Hilfe gibt es im [Wiki](https://github.com/jaenicket/kernvisor/wiki). Was als Nächstes kommt, steht unter [Geplant](GEPLANT.md).
 
+## Grundlage der Virtualisierung
+KernVisor nutzt **hardwaregestützte Virtualisierung**, also die Virtualisierungsfunktionen, die im Prozessor eingebaut sind:
+
+| Prozessor | Virtualisierung der CPU | Virtualisierung des Speichers |
+|---|---|---|
+| Intel | VT-x (VMX) mit Unrestricted Guest | Extended Page Tables (EPT) |
+| AMD | AMD-V (SVM) | Nested Paging (NPT) |
+
+- **Eigener Hypervisor:** Der Kernel von KernVisor steuert diese Funktionen direkt (`vmx.c`, `svm.c`). Er **baut nicht auf KVM, Xen, Hyper-V oder VMware auf**, und darunter läuft kein Linux.
+- **Vollvirtualisierung:** Gastsysteme laufen unverändert. PC-Geräte wie IDE, AHCI und eine Intel-Netzwerkkarte bildet KernVisor selbst nach.
+- **Schneller mit virtio:** Bringt das Gastsystem virtio-Treiber mit, kann es für Festplatte und Netzwerk virtio-Geräte nutzen (Paravirtualisierung).
+- **Fremde Bestandteile in den VMs:** Als Firmware dient SeaBIOS oder OVMF. Das mitgelieferte Linux ist nur ein Gastsystem.
+- **QEMU und Bochs** dienen nur zum Testen und gehören nicht zu KernVisor.
+
 ## Installation
 1. ISO auf einen USB-Stick schreiben (Rufus im DD-Modus, balenaEtcher oder `dd`) oder als CD in eine Test-VM einlegen.
 2. Im BIOS/UEFI Intel VT-x bzw. AMD-V (SVM) einschalten, Secure Boot ausschalten, SATA auf AHCI stellen.

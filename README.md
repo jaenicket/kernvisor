@@ -13,6 +13,20 @@ A standalone type-1 hypervisor for x86-64 with its own kernel. It is written fro
 
 **Language:** The user interface is currently in German. This page names buttons and menus in English and adds the German label in italics, for example “More” (*Mehr*).
 
+## Virtualization technology
+KernVisor uses **hardware-assisted virtualization**, the virtualization functions built into the processor:
+
+| Processor | CPU virtualization | Memory virtualization |
+|---|---|---|
+| Intel | VT-x (VMX) with Unrestricted Guest | Extended Page Tables (EPT) |
+| AMD | AMD-V (SVM) | Nested Paging (NPT) |
+
+- **Own hypervisor:** KernVisor's kernel controls these functions directly (`vmx.c`, `svm.c`). It is **not based on KVM, Xen, Hyper-V or VMware**, and no Linux runs underneath it.
+- **Full virtualization:** Guest systems run unmodified. KernVisor emulates PC devices such as IDE, AHCI and an Intel network card itself.
+- **Faster with virtio:** If the guest has virtio drivers, it can use virtio devices for disk and network (paravirtualization).
+- **Third-party components in the VMs:** SeaBIOS or OVMF serves as the firmware. The bundled Linux is only a guest system.
+- **QEMU and Bochs** are used for testing only and are not part of KernVisor.
+
 ## Installation
 1. Write the ISO to a USB stick (Rufus in DD mode, balenaEtcher or `dd`), or insert it as a CD in a test VM.
 2. In the BIOS/UEFI setup, enable Intel VT-x or AMD-V (SVM), disable Secure Boot and set SATA to AHCI.

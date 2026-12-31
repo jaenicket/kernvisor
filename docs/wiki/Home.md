@@ -1,5 +1,7 @@
 **KernVisor** macht aus einem PC einen Host für virtuelle Maschinen (VMs). Es läuft direkt auf dem Rechner, ohne Windows oder Linux darunter, und du bedienst es im Browser. Der Kernel ist eigenständig entwickelt und enthält keinen Code von VMware.
 
+**Grundlage der Virtualisierung** sind die eingebauten Funktionen des Prozessors: Intel VT-x mit EPT oder AMD-V mit Nested Paging. KernVisor steuert sie mit seinem eigenen Kernel und baut nicht auf KVM, Xen oder Hyper-V auf.
+
 Dieses Wiki beschreibt **Version 0.67**.
 
 ![Startseite der Weboberfläche mit vier VMs](https://raw.githubusercontent.com/jaenicket/kernvisor/main/docs/wiki/bilder/startseite.png)

@@ -7,6 +7,7 @@ Diese Seite stellt KernVisor 0.67 neben VMware ESXi 8 und Proxmox VE 9.3. Stand:
 | | KernVisor 0.67 | ESXi 8 | Proxmox VE 9.3 |
 |---|---|---|---|
 | **Basis** | eigener Kernel | eigener Kernel (VMkernel) | Debian mit KVM |
+| **Virtualisierung** | eigener Hypervisor auf Intel VT-x oder AMD-V | VMwares Hypervisor auf Intel VT-x oder AMD-V | KVM und QEMU auf Intel VT-x oder AMD-V |
 | **Kosten** | kostenlos, eigener Code unter MIT-Lizenz | Abo je Kern, 8.0 U3e auch gratis mit Grenzen | kostenlos, Support ab 120 € je CPU-Sockel und Jahr |
 | **Größte VM** | 8 vCPU, 60 GB RAM (geprüft bis 5 GB) | 768 vCPU, 24 TB RAM (gratis: 8 vCPU) | kein offizieller Wert je VM gefunden, Host bis 8192 logische CPUs |
 | **Windows als Gast** | noch nicht getestet | ✓ | ✓ |
