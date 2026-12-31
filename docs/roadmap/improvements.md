@@ -42,6 +42,14 @@
 - **First step:** save the list of changed blocks so that it survives a restart.
 - **Important for:** the cluster, because the periodic copy needs the same list.
 
+### Use free guest tools for Windows and Linux
+
+- **Today:** KernVisor shuts down VMs via ACPI and shows the host name and IPv4 address without any additional program. A backup taken while the VM is running starts as if after a power failure.
+- **Goal:** the free [QEMU Guest Agent](https://pve.proxmox.com/wiki/Qemu-guest-agent) briefly freezes the guest for backups and snapshots, so that everything is on the disk beforehand. On Windows this uses the built-in VSS service.
+- **First step:** build the communication channel to the VM (virtio-serial) and the control in the host, test with Linux first.
+- **Security:** the agent stays optional and receives only the commands it needs. If it does not respond, the backup continues as before after a short time.
+- **Windows:** drivers and agent are freely available on the [virtio-win ISO](https://github.com/virtio-win/virtio-win-pkg-scripts). Windows itself must be tested as a guest first.
+
 ### Sign updates and install them from the browser
 
 - **Today:** Updates run from the installation medium. A checksum shows whether the download is complete.

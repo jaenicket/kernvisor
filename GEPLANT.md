@@ -25,6 +25,7 @@ Einzelheiten stehen unter [Geplante Verbesserungen](docs/geplant/verbesserungen.
 **Danach: Sicherheit und Schutz der Daten**
 
 - [ ] Sicherungen verschlüsseln und nur Änderungen übertragen
+- [ ] Freie Gast-Tools für Windows und Linux nutzen
 - [ ] Aktualisierungen signieren und im Browser einspielen
 - [ ] Anmeldung mit zweitem Faktor
 - [ ] VMs besser gegen Seitenkanalangriffe abschirmen

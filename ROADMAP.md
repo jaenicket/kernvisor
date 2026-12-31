@@ -25,6 +25,7 @@ Details are under [Planned improvements](docs/roadmap/improvements.md).
 **Next: security and data protection**
 
 - [ ] Encrypt backups and transfer only changes
+- [ ] Use free guest tools for Windows and Linux
 - [ ] Sign updates and install them from the browser
 - [ ] Sign-in with a second factor
 - [ ] Shield VMs better against side-channel attacks

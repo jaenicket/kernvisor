@@ -42,6 +42,14 @@
 - **Erster Schritt:** Die Liste geänderter Blöcke so speichern, dass sie einen Neustart übersteht.
 - **Wichtig für:** Cluster, denn die Kopie im Takt braucht dieselbe Liste.
 
+### Freie Gast-Tools für Windows und Linux nutzen
+
+- **Heute:** KernVisor fährt VMs über ACPI herunter und zeigt Hostnamen und IPv4-Adresse ohne Zusatzprogramm an. Eine Sicherung im laufenden Betrieb startet wie nach einem Stromausfall.
+- **Ziel:** Der freie [QEMU Guest Agent](https://pve.proxmox.com/wiki/Qemu-guest-agent) hält das Gastsystem für Sicherungen und Snapshots kurz an, damit vorher alles auf der Festplatte steht. Unter Windows geschieht das über den eingebauten Dienst VSS.
+- **Erster Schritt:** den Verbindungskanal zur VM (virtio-serial) und die Steuerung im Host bauen, zuerst mit Linux prüfen.
+- **Sicherheit:** Der Agent bleibt freiwillig und bekommt nur die nötigen Befehle. Antwortet er nicht, läuft die Sicherung nach kurzer Zeit wie bisher weiter.
+- **Windows:** Treiber und Agent gibt es frei auf der [virtio-win-ISO](https://github.com/virtio-win/virtio-win-pkg-scripts). Vorher muss Windows selbst als Gast geprüft sein.
+
 ### Aktualisierungen signieren und im Browser einspielen
 
 - **Heute:** Eine Aktualisierung läuft über das Installationsmedium. Eine Prüfsumme zeigt, ob der Download vollständig ist.
