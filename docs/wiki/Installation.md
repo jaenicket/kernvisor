@@ -11,7 +11,7 @@
 
 WLAN, 10-Gbit-Karten und Realtek 8125 werden noch nicht unterstützt.
 
-Die ISO-Datei baust du aus dem Quellcode, siehe „Selbst bauen“ in der [Anleitung im Repository](https://github.com/jaenicket/kernvisor#selbst-bauen-ubuntu-2404).
+Die fertige ISO-Datei lädst du unter [Releases](https://github.com/jaenicket/kernvisor/releases) herunter. Mit `SHA256SUMS.txt` prüfst du auf Wunsch, ob der Download vollständig ist. Selbst bauen geht auch, siehe [Anleitung im Repository](https://github.com/jaenicket/kernvisor#selbst-bauen-ubuntu-2404).
 
 ## Rechner vorbereiten
 
