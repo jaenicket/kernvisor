@@ -1,0 +1,11 @@
+plugin_ctrl: unmapped=1, biosdev=1, serial=1
+display_library: rfb, options="timeout=20"
+romimage: file=/usr/share/seabios/bios.bin
+vgaromimage: file=/usr/share/seabios/vgabios-stdvga.bin
+megs: 1024
+cpu: model=broadwell_ult, count=1, ips=150000000, reset_on_triple_fault=0
+clock: sync=none
+ata0-master: type=cdrom, path=/tmp/bochs.iso, status=inserted
+boot: cdrom
+log: /tmp/bx/log
+panic: action=fatal

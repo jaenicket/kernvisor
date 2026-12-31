@@ -1,0 +1,239 @@
+diff -ru a/hw/usb/dev-hub.c b/hw/usb/dev-hub.c
+--- a/hw/usb/dev-hub.c	2026-12-27 22:28:31.970817199 +0000
++++ b/hw/usb/dev-hub.c	2026-12-27 22:28:31.975354423 +0000
+@@ -47,6 +47,8 @@
+     USBEndpoint *intr;
+     uint32_t num_ports;
+     bool port_power;
++    uint32_t speed;     /* 1 full, 3 high, 4 super: test model for KernVisor */
++    int depth;
+     QEMUTimer *port_timer;
+     USBHubPort ports[MAX_PORTS];
+ };
+@@ -153,6 +155,44 @@
+     .str  = desc_strings,
+ };
+ 
++static const USBDescIface desc_iface_hub_fast = {
++    .bNumEndpoints = 1, .bInterfaceClass = USB_CLASS_HUB,
++    .eps = (USBDescEndpoint[]) { {
++        .bEndpointAddress = USB_DIR_IN | 0x01, .bmAttributes = USB_ENDPOINT_XFER_INT,
++        .wMaxPacketSize = 2, .bInterval = 8,
++    } }
++};
++
++static const USBDescDevice desc_device_hub_high = {
++    .bcdUSB = 0x0200, .bDeviceClass = USB_CLASS_HUB, .bDeviceProtocol = 1,
++    .bMaxPacketSize0 = 64, .bNumConfigurations = 1,
++    .confs = (USBDescConfig[]) { {
++        .bNumInterfaces = 1, .bConfigurationValue = 1,
++        .bmAttributes = USB_CFG_ATT_ONE | USB_CFG_ATT_SELFPOWER,
++        .nif = 1, .ifs = &desc_iface_hub_fast,
++    } },
++};
++static const USBDescDevice desc_device_hub_super = {
++    .bcdUSB = 0x0300, .bDeviceClass = USB_CLASS_HUB, .bDeviceProtocol = 3,
++    .bMaxPacketSize0 = 9, .bNumConfigurations = 1,
++    .confs = (USBDescConfig[]) { {
++        .bNumInterfaces = 1, .bConfigurationValue = 1,
++        .bmAttributes = USB_CFG_ATT_ONE | USB_CFG_ATT_SELFPOWER,
++        .nif = 1, .ifs = &desc_iface_hub_fast,
++    } },
++};
++static const USBDesc desc_hub_high = {
++    .id = { .idVendor = 0x0409, .idProduct = 0x55ab, .bcdDevice = 0x0101,
++            .iManufacturer = STR_MANUFACTURER, .iProduct = STR_PRODUCT, .iSerialNumber = STR_SERIALNUMBER },
++    .high = &desc_device_hub_high, .str = desc_strings,
++};
++
++static const USBDesc desc_hub_super = {
++    .id = { .idVendor = 0x0409, .idProduct = 0x55ab, .bcdDevice = 0x0101,
++            .iManufacturer = STR_MANUFACTURER, .iProduct = STR_PRODUCT, .iSerialNumber = STR_SERIALNUMBER },
++    .super = &desc_device_hub_super, .str = desc_strings,
++};
++
+ static const uint8_t qemu_hub_hub_descriptor[] =
+ {
+         0x00,                   /*  u8  bLength; patched in later */
+@@ -206,6 +246,14 @@
+         } else {
+             usb_hub_port_clear(port, PORT_STAT_LOW_SPEED);
+         }
++        if (port->port.dev->speed == USB_SPEED_HIGH) {
++            port->wPortStatus |= PORT_STAT_HIGH_SPEED;
++        } else {
++            port->wPortStatus &= ~PORT_STAT_HIGH_SPEED;
++        }
++        if (port->port.dev->speed == USB_SPEED_SUPER) {
++            port->wPortStatus |= PORT_STAT_ENABLE;
++        }
+     }
+     return notify;
+ }
+@@ -361,6 +409,20 @@
+     }
+ 
+     switch(request) {
++    case 0x200c:        /* SET_HUB_DEPTH */
++        {
++            int n = 0;
++            const char *c;
++            for (c = dev->port->path; *c; c++) {
++                n += *c == '.';
++            }
++            if (s->speed != 4 || value != n) {
++                fprintf(stderr, "HUBTEST: Tiefe %d statt %d\n", value, n);
++                goto fail;
++            }
++            s->depth = value;
++        }
++        break;
+     case EndpointOutRequest | USB_REQ_CLEAR_FEATURE:
+         if (value == 0 && index != 0x81) { /* clear ep halt */
+             goto fail;
+@@ -387,6 +449,13 @@
+                                           port->wPortChange);
+             data[0] = port->wPortStatus;
+             data[1] = port->wPortStatus >> 8;
++            if (s->speed == 4) {
++                if (s->depth < 0) {
++                    goto fail;
++                }
++                data[0] = port->wPortStatus & 0x1b;
++                data[1] = port->wPortStatus & PORT_STAT_POWER ? 2 : 0;
++            }
+             data[2] = port->wPortChange;
+             data[3] = port->wPortChange >> 8;
+             p->actual_length = 4;
+@@ -488,6 +557,9 @@
+     case GetHubDescriptor:
+         {
+             unsigned int n, limit, var_hub_size = 0;
++            if ((value >> 8) != (s->speed == 4 ? 0x2a : 0x29)) {
++                goto fail;
++            }
+             memcpy(data, qemu_hub_hub_descriptor,
+                    sizeof(qemu_hub_hub_descriptor));
+             data[2] = s->num_ports;
+@@ -512,6 +584,13 @@
+             }
+ 
+             p->actual_length = sizeof(qemu_hub_hub_descriptor) + var_hub_size;
++            if (s->speed == 4) {
++                memset(data + 7, 0, 5);
++                data[1] = 0x2a;
++                p->actual_length = 12;
++            } else if (s->speed == 3) {
++                data[3] |= 0x40;        /* TT think time 24 bit times */
++            }
+             data[0] = p->actual_length;
+             break;
+         }
+@@ -605,6 +684,8 @@
+         return;
+     }
+ 
++    s->depth = -1;
++    dev->usb_desc = s->speed == 3 ? &desc_hub_high : s->speed == 4 ? &desc_hub_super : &desc_hub;
+     usb_desc_create_serial(dev);
+     usb_desc_init(dev);
+     s->port_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL,
+@@ -614,7 +695,9 @@
+         port = &s->ports[i];
+         usb_register_port(usb_bus_from_device(dev),
+                           &port->port, s, i, &usb_hub_port_ops,
+-                          USB_SPEED_MASK_LOW | USB_SPEED_MASK_FULL);
++                          s->speed == 4 ? USB_SPEED_MASK_SUPER :
++                          USB_SPEED_MASK_LOW | USB_SPEED_MASK_FULL |
++                          (s->speed == 3 ? USB_SPEED_MASK_HIGH : 0));
+         usb_port_location(&port->port, dev->port, i+1);
+     }
+     usb_hub_handle_reset(dev);
+@@ -667,6 +750,7 @@
+ 
+ static const Property usb_hub_properties[] = {
+     DEFINE_PROP_UINT32("ports", USBHubState, num_ports, 8),
++    DEFINE_PROP_UINT32("speed", USBHubState, speed, 1),
+     DEFINE_PROP_BOOL("port-power", USBHubState, port_power, false),
+ };
+ 
+@@ -679,6 +763,7 @@
+     uc->product_desc   = "QEMU USB Hub";
+     uc->usb_desc       = &desc_hub;
+     uc->find_device    = usb_hub_find_device;
++    uc->handle_attach  = usb_desc_attach;
+     uc->handle_reset   = usb_hub_handle_reset;
+     uc->handle_control = usb_hub_handle_control;
+     uc->handle_data    = usb_hub_handle_data;
+diff -ru a/hw/usb/hcd-xhci.c b/hw/usb/hcd-xhci.c
+--- a/hw/usb/hcd-xhci.c	2026-12-27 22:28:31.972149067 +0000
++++ b/hw/usb/hcd-xhci.c	2026-12-27 22:28:31.977133117 +0000
+@@ -23,6 +23,7 @@
+ #include "qemu/timer.h"
+ #include "qemu/log.h"
+ #include "qemu/module.h"
++#include "qemu/cutils.h"
+ #include "qemu/queue.h"
+ #include "migration/vmstate.h"
+ #include "hw/qdev-properties.h"
+@@ -2152,7 +2153,41 @@
+         }
+     }
+ 
++    {   /* KernVisor test: slot context as real controllers need it behind hubs */
++        static const int sp[] = { 2, 1, 3, 4 };
++        int tslot = 0, tport = 0;
++        char path[32];
++        bool nearest = true, slow = dev->speed <= USB_SPEED_FULL;
++
++        pstrcpy(path, sizeof(path), uport->path);
++        for (char *c; (c = strrchr(path, '.'));) {
++            int pport = atoi(c + 1), k;
++            *c = 0;
++            for (k = 0; k < xhci->numslots; k++) {
++                if (k != slotid - 1 && xhci->slots[k].enabled && xhci->slots[k].uport &&
++                    !strcmp(xhci->slots[k].uport->path, path)) {
++                    break;
++                }
++            }
++            if (k == xhci->numslots || !(xhci->slots[k].hub[0] >> 26 & 1) || pport > xhci->slots[k].hub[1] >> 24) {
++                fprintf(stderr, "HUBTEST: %s: Hub %s ist nicht eingerichtet\n", uport->path, path);
++                return CC_PARAMETER_ERROR;
++            }
++            if (nearest && slow && xhci->slots[k].uport->dev->speed == USB_SPEED_HIGH) {
++                tslot = k + 1;
++                tport = pport;
++                nearest = false;
++            }
++        }
++        if ((slot_ctx[2] & 0xffff) != (tslot | tport << 8) || (slot_ctx[0] >> 20 & 15) != sp[dev->speed]) {
++            fprintf(stderr, "HUBTEST: %s: Angaben %08x %08x, erwartet Slot %d Port %d Tempo %d\n",
++                    uport->path, slot_ctx[0], slot_ctx[2], tslot, tport, sp[dev->speed]);
++            return CC_PARAMETER_ERROR;
++        }
++        fprintf(stderr, "HUBTEST ok %s Tempo %d TT %d.%d\n", uport->path, sp[dev->speed], tslot, tport);
++    }
+     slot = &xhci->slots[slotid-1];
++    memset(slot->hub, 0, sizeof(slot->hub));
+     slot->uport = uport;
+     slot->ctx = octx;
+     slot->intr = get_field(slot_ctx[2], TRB_INTR);
+@@ -2281,6 +2316,7 @@
+ 
+     slot_ctx[3] &= ~(SLOT_STATE_MASK << SLOT_STATE_SHIFT);
+     slot_ctx[3] |= SLOT_CONFIGURED << SLOT_STATE_SHIFT;
++    memcpy(xhci->slots[slotid-1].hub, islot_ctx, 12);
+     slot_ctx[0] &= ~(SLOT_CONTEXT_ENTRIES_MASK << SLOT_CONTEXT_ENTRIES_SHIFT);
+     slot_ctx[0] |= islot_ctx[0] & (SLOT_CONTEXT_ENTRIES_MASK <<
+                                    SLOT_CONTEXT_ENTRIES_SHIFT);
+diff -ru a/hw/usb/hcd-xhci.h b/hw/usb/hcd-xhci.h
+--- a/hw/usb/hcd-xhci.h	2026-12-27 22:28:31.973462875 +0000
++++ b/hw/usb/hcd-xhci.h	2026-12-27 22:28:31.978784242 +0000
+@@ -131,6 +131,7 @@
+ } XHCIPort;
+ 
+ typedef struct XHCISlot {
++    uint32_t hub[3];
+     bool enabled;
+     bool addressed;
+     uint16_t intr;

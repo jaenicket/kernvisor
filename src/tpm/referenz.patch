@@ -1,0 +1,162 @@
+diff -ru a/src/command/Attestation/Certify.c b/src/command/Attestation/Certify.c
+--- a/src/command/Attestation/Certify.c	2026-12-28 09:33:19.177784767 +0000
++++ b/src/command/Attestation/Certify.c	2026-12-28 09:33:19.205639785 +0000
+@@ -23,6 +23,9 @@
+     OBJECT*     signObject      = HandleToObject(in->signHandle);
+     OBJECT*     certifiedObject = HandleToObject(in->objectHandle);
+     // Input validation
++    // KernVisor: Hash- und HMAC-Folgen haben keinen Namen (CVE-2026-6726)
++    if(ObjectIsSequence(certifiedObject))
++        return TPM_RCS_TYPE + RC_Certify_objectHandle;
+     if(!IsSigningObject(signObject))
+         return TPM_RCS_KEY + RC_Certify_signHandle;
+     if(!CryptSelectSignScheme(signObject, &in->inScheme))
+diff -ru a/src/command/Object/ActivateCredential.c b/src/command/Object/ActivateCredential.c
+--- a/src/command/Object/ActivateCredential.c	2026-12-28 09:33:19.184745671 +0000
++++ b/src/command/Object/ActivateCredential.c	2026-12-28 09:33:19.212438319 +0000
+@@ -36,6 +36,10 @@
+     // Get certificated object pointer
+     activateObject = HandleToObject(in->activateHandle);
+ 
++    // KernVisor: Hash- und HMAC-Folgen haben keinen Namen (CVE-2026-6726)
++    if(ObjectIsSequence(activateObject))
++        return TPM_RCS_TYPE + RC_ActivateCredential_activateHandle;
++
+     // input decrypt key must be an asymmetric, restricted decryption key
+     if(!CryptIsAsymAlgorithm(object->publicArea.type)
+        || !IS_ATTRIBUTE(object->publicArea.objectAttributes, TPMA_OBJECT, decrypt)
+diff -ru a/src/crypt/CryptRsa.c b/src/crypt/CryptRsa.c
+--- a/src/crypt/CryptRsa.c	2026-12-28 09:33:19.188573935 +0000
++++ b/src/crypt/CryptRsa.c	2026-12-28 09:33:19.216272303 +0000
+@@ -380,62 +380,46 @@
+     BYTE*  pm;
+     TPM_RC retVal = TPM_RC_SUCCESS;
+ 
+-    // Strange size (anything smaller can't be an OAEP padded block)
+-    // Also check for no leading 0
+-    if((padded->size < (unsigned)((2 * hLen) + 2)) || (padded->buffer[0] != 0))
++    // KernVisor: Ob und wo die Auffüllung falsch ist, darf man an der Laufzeit nicht
++    // erkennen (CVE-2026-6727). Deshalb laufen immer alle Schritte ab, und erst am Ende
++    // steht das Ergebnis fest. Nur die Größe ist kein Geheimnis.
++    UINT32 bad, open = 1, start = 0, n;
++    if(padded->size < (unsigned)((2 * hLen) + 2) || padded->size > sizeof(mask))
+         ERROR_EXIT(TPM_RC_VALUE);
+-    // Use the hash size to determine what to put through MGF1 in order
+-    // to recover the seedMask
+-    CryptMGF_KDF(hLen,
+-                 seedMask,
+-                 hashAlg,
+-                 padded->size - hLen - 1,
+-                 &padded->buffer[hLen + 1],
+-                 0);
+-
+-    // Recover the seed into seedMask
++    n   = (UINT32)padded->size - hLen - 1;
++    bad = padded->buffer[0];
+     pAssert(hLen <= sizeof(seedMask));
++    CryptMGF_KDF(hLen, seedMask, hashAlg, n, &padded->buffer[hLen + 1], 0);
+     pp = &padded->buffer[1];
+-    pm = seedMask;
+-    for(i = hLen; i > 0; i--)
+-        *pm++ ^= *pp++;
+-
+-    // Use the seed to generate the data mask
+-    CryptMGF_KDF(padded->size - hLen - 1, mask, hashAlg, hLen, seedMask, 0);
+-
+-    // Use the mask generated from seed to recover the padded data
++    for(i = 0; i < hLen; i++)
++        seedMask[i] ^= pp[i];
++    CryptMGF_KDF(n, mask, hashAlg, hLen, seedMask, 0);
+     pp = &padded->buffer[hLen + 1];
+-    pm = mask;
+-    for(i = (padded->size - hLen - 1); i > 0; i--)
+-        *pm++ ^= *pp++;
+-
+-    // Make sure that the recovered data has the hash of the label
+-    // Put trial value in the seed mask
++    for(i = 0; i < n; i++)
++        mask[i] ^= pp[i];
+     if((CryptHashBlock(hashAlg, label->size, (BYTE*)label->buffer, hLen, seedMask))
+        != hLen)
+         FAIL(FATAL_ERROR_INTERNAL);
+-    if(memcmp(seedMask, mask, hLen) != 0)
+-        ERROR_EXIT(TPM_RC_VALUE);
+-
+-    // find the start of the data
+-    pm = &mask[hLen];
+-    for(i = (UINT32)padded->size - (2 * hLen) - 1; i > 0; i--)
++    for(i = 0; i < hLen; i++)
++        bad |= seedMask[i] ^ mask[i];
++    // Nach dem Hash folgen Nullen, eine Eins und dann die Daten
++    pm = mask;
++    for(i = hLen; i < n; i++)
+     {
+-        if(*pm++ != 0)
+-            break;
++        UINT32 zero = ((UINT32)pm[i] - 1) >> 31;
++        UINT32 one  = (((UINT32)pm[i] ^ 1) - 1) >> 31;
++        bad |= open & ~(zero | one) & 1;
++        start |= (0 - (open & one)) & (i + 1);
++        open &= ~one;
+     }
+-    // If we ran out of data or didn't end with 0x01, then return an error
+-    if(i == 0 || pm[-1] != 0x01)
++    bad |= open;
++    if(bad != 0)
+         ERROR_EXIT(TPM_RC_VALUE);
+-
+-    // pm should be pointing at the first part of the data
+-    // and i is one greater than the number of bytes to move
+-    i--;
+-    if(i > dataOut->size)
++    if(n - start > dataOut->size)
+         // Special exit to preserve the size of the output buffer
+         return TPM_RC_VALUE;
+-    memcpy(dataOut->buffer, pm, i);
+-    dataOut->size = (UINT16)i;
++    memcpy(dataOut->buffer, &mask[start], n - start);
++    dataOut->size = (UINT16)(n - start);
+ Exit:
+     if(retVal != TPM_RC_SUCCESS)
+         dataOut->size = 0;
+diff -ru a/src/crypt/CryptUtil.c b/src/crypt/CryptUtil.c
+--- a/src/crypt/CryptUtil.c	2026-12-28 09:33:19.188915738 +0000
++++ b/src/crypt/CryptUtil.c	2026-12-28 09:33:19.216594315 +0000
+@@ -1479,6 +1479,10 @@
+             break;
+ #endif  // ALG_ECC
+         case TPM_ALG_KEYEDHASH:
++            // KernVisor: ein HMAC-Schlüssel unterschreibt nur mit HMAC. Sonst würde
++            // die Antwort als andere Signaturart ausgegeben (CVE-2025-2884).
++            if(signature->sigAlg != TPM_ALG_HMAC)
++                return TPM_RC_SCHEME;
+             result = CryptHmacSign(signature, signKey, digest);
+             break;
+         default:
+diff -ru a/src/subsystem/Object.c b/src/subsystem/Object.c
+--- a/src/subsystem/Object.c	2026-12-28 09:33:19.191724507 +0000
++++ b/src/subsystem/Object.c	2026-12-28 09:33:19.218716341 +0000
+@@ -187,8 +187,8 @@
+         {
+             if(handle)
+                 *handle = i + TRANSIENT_FIRST;
+-            // Initialize the object attributes
+-            MemorySet(&object->attributes, 0, sizeof(OBJECT_ATTRIBUTES));
++            // KernVisor: den ganzen Platz leeren, damit nichts vom Vorgänger bleibt (CVE-2026-6726)
++            MemorySet(object, 0, sizeof(OBJECT));
+             object->hierarchy = TPM_RH_NULL;
+             return object;
+         }
+--- a/src/subsystem/DA.c
++++ b/src/subsystem/DA.c
+@@ -19,8 +19,8 @@
+ void DAPreInstall_Init(void)
+ {
+     gp.failedTries        = 0;
+-    gp.maxTries           = 3;
+-    gp.recoveryTime       = 1000;  // in seconds (~16.67 minutes)
++    gp.maxTries           = 32;     // every unorderly shutdown of the VM counts as well
++    gp.recoveryTime       = 600;   // in seconds
+     gp.lockoutRecovery    = 1000;  // in seconds
+     gp.lockOutAuthEnabled = TRUE;  // Use of lockoutAuth is enabled
+ 

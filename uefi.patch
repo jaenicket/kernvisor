@@ -1,0 +1,46 @@
+--- a/OvmfPkg/QemuFlashFvbServicesRuntimeDxe/FwBlockServiceDxe.c
++++ b/OvmfPkg/QemuFlashFvbServicesRuntimeDxe/FwBlockServiceDxe.c
+@@ -135,6 +135,26 @@
+   QemuFlashConvertPointers ();
+ }
+ 
++/**
++  KernVisor: lock down the variable store before the operating system takes
++  over. The host emulates this command and keeps the lock until the next reset.
++**/
++STATIC
++VOID
++EFIAPI
++LockDownFlash (
++  IN EFI_EVENT  Event,
++  IN VOID       *Context
++  )
++{
++  volatile UINT8  *Flash;
++
++  Flash  = (UINT8 *)(UINTN)PcdGet32 (PcdOvmfFdBaseAddress);
++  *Flash = 0x60;
++  *Flash = 0x2F;
++  *Flash = 0xFF;
++}
++
+ VOID
+ InstallVirtualAddressChangeHandler (
+   VOID
+@@ -142,6 +162,16 @@
+ {
+   EFI_STATUS  Status;
+   EFI_EVENT   VirtualAddressChangeEvent;
++  EFI_EVENT   LockDownEvent;
++
++  Status = gBS->CreateEvent (
++                  EVT_SIGNAL_EXIT_BOOT_SERVICES,
++                  TPL_CALLBACK,
++                  LockDownFlash,
++                  NULL,
++                  &LockDownEvent
++                  );
++  ASSERT_EFI_ERROR (Status);
+ 
+   Status = gBS->CreateEventEx (
+                   EVT_NOTIFY_SIGNAL,

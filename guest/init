@@ -1,0 +1,38 @@
+#!/bin/sh
+export PATH=/bin HOME=/root TERM=linux
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; mkdir -p /dev/pts; mount -t devpts pts /dev/pts; mount -t tmpfs tmp /tmp
+echo 3 > /proc/sys/kernel/printk
+N=$(sed -n 's/.*kv.name=\([^ ]*\).*/\1/p' /proc/cmdline); hostname "$N"
+D="keine"
+if [ -b /dev/vda ]; then
+  if ! mount /dev/vda /root 2>/dev/null; then echo "Neue Festplatte wird formatiert ..."; mke2fs -q /dev/vda >/dev/null 2>&1; mount /dev/vda /root; fi
+  if [ -b /dev/vdb ]; then                        # zweite Festplatte
+    mkdir -p /daten
+    if ! mount /dev/vdb /daten 2>/dev/null; then echo "Zweite Festplatte wird formatiert ..."; mke2fs -q /dev/vdb >/dev/null 2>&1; mount /dev/vdb /daten; fi
+  fi
+  wachse                                          # nach dem Vergrößern einer Festplatte
+  B=$(cat /root/.starts 2>/dev/null || echo 0); B=$((B+1)); echo $B > /root/.starts; sync
+  D="/dev/vda auf /root, Start Nr. $B"; [ -d /daten ] && D="$D; /dev/vdb auf /daten"
+fi
+NET="kein Netzwerk"
+if [ -d /sys/class/net/eth0 ]; then
+  ifconfig lo 127.0.0.1; ifconfig eth0 up; udhcpc -i eth0 -t 4 -T 1 -b -S -x hostname:"$N" -s /bin/netz >/dev/null 2>&1 &
+  if [ -d /sys/class/net/eth1 ]; then ifconfig eth1 up; udhcpc -i eth1 -t 4 -T 1 -b -S -x hostname:"$N" -s /bin/netz >/dev/null 2>&1 & fi
+  for i in 1 2 3 4 5 6; do [ -f /tmp/ip.eth0 ] && break; usleep 500000; done
+  NET="eth0, $(cat /tmp/ip.eth0 2>/dev/null || echo "wartet auf eine Adresse")"
+  [ -d /sys/class/net/eth1 ] && NET="$NET; eth1, $(cat /tmp/ip.eth1 2>/dev/null || echo "wartet auf eine Adresse")"
+fi
+clear
+echo
+echo "  Willkommen in der virtuellen Maschine \"$N\""
+echo "  Linux $(uname -r) auf KernVisor"
+echo "  Arbeitsspeicher: $(sed -n 's/MemTotal: *//p' /proc/meminfo)"
+echo "  Festplatte: $D"
+echo "  Netzwerk: $NET"
+echo
+echo "  Dateien in /root bleiben erhalten. Ausschalten: poweroff   Neustart: reboot"
+echo
+cd /root
+# Bitten des Hosts abwarten: Q herunterfahren, R nach dem Fortsetzen die Uhr stellen
+while sleep 2; do case "$(dd if=/dev/port bs=1 skip=1298 count=1 2>/dev/null)" in Q) /bin/poweroff;; R) hwclock -s -u;; esac; done &
+while :; do setsid cttyhack sh -l; done

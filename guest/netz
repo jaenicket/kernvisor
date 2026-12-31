@@ -1,0 +1,11 @@
+#!/bin/sh
+# Übernimmt die Adresse, die udhcpc vom Router erhält. Der Weg nach außen führt über die erste Netzwerkkarte, über die zweite nur, solange die erste keinen hat.
+case "$1" in
+  deconfig) ifconfig $interface 0.0.0.0; rm -f /tmp/ip.$interface;;
+  bound|renew) ifconfig $interface "$ip" netmask "${subnet:-255.255.255.0}"
+    m=0; [ $interface = eth0 ] || m=1
+    while route del default dev $interface 2>/dev/null; do :; done
+    for r in $router; do route add default gw "$r" metric $m dev $interface; break; done
+    if [ $m = 0 ] || [ ! -s /etc/resolv.conf ]; then : > /etc/resolv.conf; for d in $dns; do echo "nameserver $d" >> /etc/resolv.conf; done; fi
+    echo "$ip" > /tmp/ip.$interface;;
+esac

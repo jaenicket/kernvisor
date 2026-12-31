@@ -1,0 +1,3 @@
+#!/bin/sh
+sync; cd /; umount /root 2>/dev/null || mount -o remount,ro /root 2>/dev/null; sync
+printf S | dd of=/dev/port bs=1 seek=1296 2>/dev/null

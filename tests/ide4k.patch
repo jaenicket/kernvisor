@@ -1,0 +1,56 @@
+--- a/hw/ide/core.c
++++ b/hw/ide/core.c
+@@ -110,8 +110,10 @@
+     *p = cpu_to_le16(v);
+ }
+ 
++static int kv4k(void) { static int k = -1; if (k < 0) k = getenv("KV_IDE4K") != NULL; return k; }
+ static void ide_identify_size(IDEState *s)
+ {
++    int64_t real = s->nb_sectors; if (kv4k()) s->nb_sectors /= 8;
+     uint16_t *p = (uint16_t *)s->identify_data;
+     int64_t nb_sectors_lba28 = s->nb_sectors;
+     if (nb_sectors_lba28 >= 1 << 28) {
+@@ -123,6 +125,7 @@
+     put_le16(p + 101, s->nb_sectors >> 16);
+     put_le16(p + 102, s->nb_sectors >> 32);
+     put_le16(p + 103, s->nb_sectors >> 48);
++    s->nb_sectors = real;
+ }
+ 
+ static void ide_identify(IDEState *s)
+@@ -218,7 +221,8 @@
+     /* *(p + 103) := nb_sectors >> 48 -- see ide_identify_size */
+ 
+     if (dev && dev->conf.physical_block_size)
+-        put_le16(p + 106, 0x6000 | get_physical_block_exp(&dev->conf));
++        put_le16(p + 106, kv4k() ? 0x5000 : 0x6000 | get_physical_block_exp(&dev->conf));
++    if (kv4k()) { put_le16(p + 117, 2048); put_le16(p + 118, 0); }
+     if (s->wwn) {
+         /* LE 16-bit words 111-108 contain 64-bit World Wide Name */
+         put_le16(p + 108, s->wwn >> 48);
+@@ -1581,6 +1585,7 @@
+     }
+ 
+     ide_cmd_lba48_transform(s, lba48);
++    if (kv4k()) { ide_set_sector(s, ide_get_sector(s) * 8); s->nsector *= 8; }
+     ide_sector_start_dma(s, IDE_DMA_READ);
+ 
+     return false;
+@@ -1596,6 +1601,7 @@
+     }
+ 
+     ide_cmd_lba48_transform(s, lba48);
++    if (kv4k()) { ide_set_sector(s, ide_get_sector(s) * 8); s->nsector *= 8; }
+     ide_sector_start_dma(s, IDE_DMA_WRITE);
+ 
+     s->media_changed = 1;
+@@ -1934,7 +1940,7 @@
+         return true;
+ 
+     case SMART_STATUS:
+-        if (!s->smart_errors) {
++        if (!s->smart_errors && !(getenv("KV_SMARTBAD") && access(getenv("KV_SMARTBAD"), F_OK) == 0)) {
+             s->hcyl = 0xc2;
+             s->lcyl = 0x4f;
+         } else {

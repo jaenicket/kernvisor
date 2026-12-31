@@ -1,0 +1,41 @@
+--- a/target/i386/tcg/system/svm_helper.c
++++ b/target/i386/tcg/system/svm_helper.c
+@@ -431,6 +431,8 @@
+             qemu_log_mask(CPU_LOG_TB_IN_ASM, "INTR");
+             /* XXX: is it always correct? */
+             do_interrupt_x86_hardirq(env, vector, 1);
++            /* delivered: a pending exit request must not deliver it again */
++            cs->exception_index = -1;
+             break;
+         case SVM_EVTINJ_TYPE_NMI:
+             cs->exception_index = EXCP02_NMI;
+--- a/target/i386/tcg/system/fpu_helper.c
++++ b/target/i386/tcg/system/fpu_helper.c
+@@ -42,7 +42,10 @@
+ void cpu_clear_ignne(void)
+ {
+     CPUX86State *env = &X86_CPU(first_cpu)->env;
+-    env->hflags2 &= ~HF2_IGNNE_MASK;
++    /* runs without a lock on every CPU: do not race with CPU 0 */
++    if (env->hflags2 & HF2_IGNNE_MASK) {
++        env->hflags2 &= ~HF2_IGNNE_MASK;
++    }
+ }
+ 
+ void cpu_set_ignne(void)
+--- a/target/i386/tcg/system/misc_helper.c
++++ b/target/i386/tcg/system/misc_helper.c
+@@ -116,11 +116,13 @@
+         env->int_ctl = (env->int_ctl & ~V_TPR_MASK) | (t0 & V_TPR_MASK);
+ 
+         CPUState *cs = env_cpu(env);
++        bql_lock();
+         if (ctl_has_irq(env)) {
+             cpu_interrupt(cs, CPU_INTERRUPT_VIRQ);
+         } else {
+             cpu_reset_interrupt(cs, CPU_INTERRUPT_VIRQ);
+         }
++        bql_unlock();
+         break;
+     default:
+         env->cr[reg] = t0;
