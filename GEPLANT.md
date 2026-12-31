@@ -1,6 +1,34 @@
 # Geplant
 
-Diese Liste zeigt, was für KernVisor vorgesehen ist.
+Diese Liste zeigt, was für KernVisor vorgesehen ist. Die Reihenfolge ist ein Vorschlag, feste Termine gibt es nicht.
+
+## Große Vorhaben
 
 - [ ] **Schrittweise Umsetzung in Rust:** Zuerst wechseln die Teile, die fremde Dateien und Netzwerkdaten verarbeiten. So schützt die Sprache dort, wo es am meisten nützt, und KernVisor bleibt durchgehend lauffähig. [Vorschläge zur Umsetzung](docs/geplant/rust.md)
 - [ ] **Betrieb als Cluster:** Mehrere Hosts arbeiten als Verbund und gleichen ihre Einstellungen und VMs laufend untereinander ab. [Vorschläge zur Umsetzung](docs/geplant/cluster.md)
+
+## Wichtige Verbesserungen
+
+Einzelheiten stehen unter [Geplante Verbesserungen](docs/geplant/verbesserungen.md).
+
+**Zuerst: eine verlässliche Grundlage**
+
+- [ ] Auf echter Hardware erproben
+- [ ] Tests bei jeder Änderung automatisch ausführen
+- [ ] Windows und weitere Linux-Systeme als Gast prüfen
+- [ ] Verschiedene Versionen miteinander verträglich machen
+
+**Danach: Sicherheit und Schutz der Daten**
+
+- [ ] Sicherungen verschlüsseln und nur Änderungen übertragen
+- [ ] Aktualisierungen signieren und im Browser einspielen
+- [ ] Anmeldung mit zweitem Faktor
+- [ ] VMs besser gegen Seitenkanalangriffe abschirmen
+
+**Später: Leistung und Umfang**
+
+- [ ] Geräte mehrerer VMs gleichzeitig bearbeiten
+- [ ] Schnellere Netzwerkkarten unterstützen
+- [ ] VM-Festplatten auf gemeinsamem Speicher
+- [ ] Dokumentierte Schnittstelle für eigene Skripte
+- [ ] PCI-Geräte an VMs durchreichen
