@@ -1,0 +1,36 @@
+# Roadmap
+
+**English** · [Deutsch](GEPLANT.md)
+
+This list shows what is planned for KernVisor. The order is a suggestion; there are no fixed dates.
+
+## Major projects
+
+- [ ] **Step-by-step move to Rust:** The parts that process untrusted files and network data move first. The language thus protects where it helps most, and KernVisor stays usable throughout. [Proposals](docs/roadmap/rust.md)
+- [ ] **Cluster operation:** Several hosts work as a group and continuously synchronize their settings and VMs. [Proposals](docs/roadmap/cluster.md)
+
+## Important improvements
+
+Details are under [Planned improvements](docs/roadmap/improvements.md).
+
+**First: a reliable foundation**
+
+- [ ] Try it on real hardware
+- [ ] Run tests automatically on every change
+- [ ] Test Windows and more Linux systems as guests
+- [ ] Make different versions compatible with each other
+
+**Next: security and data protection**
+
+- [ ] Encrypt backups and transfer only changes
+- [ ] Sign updates and install them from the browser
+- [ ] Sign-in with a second factor
+- [ ] Shield VMs better against side-channel attacks
+
+**Later: performance and scope**
+
+- [ ] Handle devices of several VMs at the same time
+- [ ] Support faster network cards
+- [ ] VM disks on shared storage
+- [ ] Documented interface for your own scripts
+- [ ] Pass PCI devices through to VMs

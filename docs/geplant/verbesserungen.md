@@ -1,5 +1,7 @@
 # Geplante Verbesserungen
 
+[English](../roadmap/improvements.md) · **Deutsch**
+
 **Status:** Vorschläge auf Grundlage von Version 0.67. Sie ergänzen die beiden großen Vorhaben [Rust](rust.md) und [Cluster](cluster.md).
 
 ## Zuerst: eine verlässliche Grundlage

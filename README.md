@@ -1,549 +1,580 @@
 # KernVisor 0.67
 
-Ein eigenständiger Typ-1-Hypervisor für x86-64 mit eigenem Kernel. Er ist aus öffentlicher Dokumentation
-(Intel SDM, AMD APM, ACPI-, AHCI-, NVMe-, xHCI-, EHCI-, UHCI-, OHCI- und virtio-Spezifikation) neu geschrieben und enthält keinen Code von VMware.
+**English** · [Deutsch](README.de.md)
 
-**Herunterladen:** Fertige ISO-Dateien stehen unter [Releases](https://github.com/jaenicket/kernvisor/releases). Bebilderte Hilfe gibt es im [Wiki](https://github.com/jaenicket/kernvisor/wiki). Was als Nächstes kommt, steht unter [Geplant](GEPLANT.md).
+A standalone type-1 hypervisor for x86-64 with its own kernel. It is written from scratch using public documentation
+(Intel SDM, AMD APM and the ACPI, AHCI, NVMe, xHCI, EHCI, UHCI, OHCI and virtio specifications) and contains no VMware code.
+
+![KernVisor web interface with four VMs](docs/wiki/bilder/startseite.png)
+
+**Download:** Ready-made ISO files are available under [Releases](https://github.com/jaenicket/kernvisor/releases). The illustrated [wiki](https://github.com/jaenicket/kernvisor/wiki) is in German. What comes next is on the [roadmap](ROADMAP.md).
+
+> **Status:** KernVisor has so far been tested in emulators only, not on real hardware. Use it for learning and experimenting, not for important data.
+
+**Language:** The user interface is currently in German. This page names buttons and menus in English and adds the German label in italics, for example “More” (*Mehr*).
 
 ## Installation
-1. ISO auf einen USB-Stick schreiben (Rufus im DD-Modus, balenaEtcher oder `dd`) oder als CD in eine Test-VM einlegen.
-2. Im BIOS/UEFI Intel VT-x bzw. AMD-V (SVM) einschalten, Secure Boot ausschalten, SATA auf AHCI stellen.
-3. Vom Medium starten und „KernVisor installieren“ wählen. „Ohne Installation ausprobieren“ verändert keinen Datenträger.
-4. Datenträger wählen und `LOESCHEN` eintippen. **Alle Daten auf diesem Datenträger werden dabei gelöscht.**
-5. Medium entfernen und neu starten.
+1. Write the ISO to a USB stick (Rufus in DD mode, balenaEtcher or `dd`), or insert it as a CD in a test VM.
+2. In the BIOS/UEFI setup, enable Intel VT-x or AMD-V (SVM), disable Secure Boot and set SATA to AHCI.
+3. Boot from the medium and choose “Install KernVisor” (*KernVisor installieren*). “Try without installing” (*ohne Installation ausprobieren*) does not change any disk.
+4. Select a disk and type `LOESCHEN` (German for “erase”). **This erases all data on that disk.**
+5. Remove the medium and restart.
 
-**Aktualisieren:** Liegt auf dem Datenträger schon KernVisor, bietet der Installer mit A eine Aktualisierung an.
-VMs, Festplatten und ISOs bleiben dabei erhalten. Zurück zu einer älteren Version geht es danach nicht mehr.
+**Updating:** If KernVisor is already on the disk, the installer offers an update with A.
+VMs, disks and ISOs are kept. After that you cannot go back to an older version.
 
-## Netzwerkkarten des Hosts
-Für die eigene Netzwerkverbindung des Hosts bringt KernVisor Treiber für die gängigen kabelgebundenen Karten mit:
-- **Intel** Gigabit und 2,5 Gigabit (PRO/1000, I210 bis I226 und verwandte Reihen).
-- **Realtek** (RTL8139C+, RTL8168/8111 und RTL8169).
-- **AMD PCnet-PCI** (Am79C970) – unter anderem die Standardkarte in VirtualBox.
+## Host network cards
+KernVisor includes drivers for common wired cards for the host's own network connection:
+- **Intel** Gigabit and 2.5 Gigabit (PRO/1000, I210 to I226 and related series).
+- **Realtek** (RTL8139C+, RTL8168/8111 and RTL8169).
+- **AMD PCnet-PCI** (Am79C970), which is among other things the default card in VirtualBox.
 
-Diese Karten decken die allermeisten Rechner und virtuellen Umgebungen ab. Da zurzeit keine echte Hardware zum Testen zur Verfügung steht, sind die Treiber in Emulatoren (QEMU) geprüft, die dieselben Karten nachbilden. Findet KernVisor beim Start eine Karte, die es noch nicht kennt, meldet es das am Bildschirm; dann hilft eine der genannten Karten weiter.
+These cards cover the vast majority of computers and virtual environments. As no real hardware is available for testing at the moment, the drivers have been tested in emulators (QEMU) that reproduce the same cards. If KernVisor finds a card it does not know at startup, it says so on the screen; one of the cards listed above will then help.
 
-**Zwei Karten für mehr Ausfallsicherheit.** Stecken zwei bis vier dieser Karten im Host, arbeitet eine davon, die übrigen stehen bereit. Verliert die arbeitende Karte ihre Verbindung, übernimmt die nächste nach etwa einer Sekunde. Der Host behält dabei seine Adresse, und
-offene Verbindungen der VMs und der Weboberfläche laufen weiter. Ein Alarm nennt die Karte ohne Verbindung, im „Überblick“ stehen alle Karten. Ist das Kabel wieder verbunden, dient diese Karte als neue Reserve.
-Schließe alle Karten an dasselbe Netzwerk an, am besten an zwei verschiedene Switches. Der Host erkennt einen Ausfall an der Leitung zum Switch. Ist erst dahinter etwas unterbrochen, bemerkt er das nicht. Die Karten teilen sich die Last nicht auf.
-Bei PCnet-Karten lässt sich ein gezogenes Kabel nicht erkennen.
+**Two cards for better resilience.** With two to four of these cards in the host, one does the work and the others stand by. If the active card loses its link, the next one takes over after about a second. The host keeps its address, and
+open connections of the VMs and the web interface continue. An alarm names the card without a link, and the “Overview” (*Überblick*) lists all cards. Once the cable is connected again, that card becomes the new spare.
+Connect all cards to the same network, ideally to two different switches. The host detects a failure on the line to the switch. It does not notice if something is interrupted further on. The cards do not share the load.
+With PCnet cards, an unplugged cable cannot be detected.
 
-## Weboberfläche und Netzwerk
-1. Netzwerkkabel anschließen. Der Host holt sich per DHCP selbst eine Adresse und zeigt sie auf dem Bildschirm an.
-2. Am Host `W` und dann `P` drücken und ein Passwort mit mindestens 8 Zeichen festlegen. Vorher bleibt die Weboberfläche gesperrt.
-3. Im Browser eines Rechners oder Handys im selben Netzwerk `https://<Adresse>` öffnen und als `admin` anmelden.
-   Beim ersten Besuch warnt der Browser, weil der Host sein Zertifikat selbst ausstellt. Vergleiche den SHA-256-Fingerabdruck im
-   Zertifikat mit dem, den der Host unter `W` anzeigt. Stimmen beide überein, kannst du die Ausnahme bestätigen.
+## Web interface and network
+1. Connect the network cable. The host obtains an address via DHCP and shows it on the screen.
+2. On the host, press `W` and then `P` and set a password with at least 8 characters. Until then the web interface stays locked.
+3. In the browser of a computer or phone on the same network, open `https://<address>` and sign in as `admin`.
+   On the first visit the browser shows a warning because the host issues its own certificate. Compare the SHA-256 fingerprint in the
+   certificate with the one the host shows under `W`. If they match, you can confirm the exception.
 
-Im Browser kannst du VMs anlegen, starten, herunterfahren und löschen, ihren Bildschirm bedienen, ISO-Dateien direkt hochladen,
-CDs wechseln, das Protokoll lesen und den Host neu starten. Adresse und VLAN des Hosts
-änderst du im Browser unter „Netzwerke“ oder am Host mit `W`.
+In the browser you can create, start, shut down and delete VMs, use their screens, upload ISO files directly,
+change CDs, read the log and restart the host. You change the host's address and VLAN
+in the browser under “Networks” (*Netzwerke*) or on the host with `W`.
 
-Unter „Netzwerke“ gibst du dem Host auch eine frei wählbare **Bezeichnung**. Sie erscheint oben in der Weboberfläche und im Titel des Browser-Tabs und hilft, mehrere Hosts auseinanderzuhalten – praktisch, wenn du VMs zwischen Rechnern umziehst.
+Under “Networks” you can also give the host a **name** of your choice. It appears at the top of the web interface and in the title of the browser tab and helps tell several hosts apart, which is handy when you move VMs between computers.
 
-Ohne weitere Einstellung hängen alle VMs über einen virtuellen Switch im „Hausnetz“, also am Netzwerk des Hosts, jede mit eigener MAC-Adresse.
-Sie bekommen ihre Adresse vom selben Router wie deine anderen Geräte. Pakete mit gefälschter Absender-MAC verwirft der Switch.
+Without further settings, all VMs are connected through a virtual switch to the “home network” (*Hausnetz*), that is, the host's network, each with its own MAC address.
+They get their address from the same router as your other devices. The switch drops packets with a forged source MAC.
 
-**Fremde Absenderadressen zulassen:** Standardmäßig lässt der Switch jede VM nur unter ihrer eigenen MAC-Adresse senden; ändert ein Gastsystem seine Adresse oder sendet es unter einer fremden, wird das verworfen. Für Sonderfälle wie verschachtelte Virtualisierung (ein Hypervisor in der VM mit eigenen inneren VMs) oder Lastverteilung kannst du das je VM unter „Mehr“ mit „fremde Absenderadressen zulassen“ erlauben. Der Switch merkt sich dann die zuletzt benutzte Adresse der VM und stellt auch die Antworten darauf zu. Der Schalter wirkt sofort, auch bei laufender VM, und gilt für beide Netzwerkkarten der VM. Lass ihn aus, wo du ihn nicht brauchst; der Schutz erschwert es einer VM, sich für eine andere auszugeben.
+**Allow foreign source addresses:** By default the switch only lets each VM send under its own MAC address; if a guest changes its address or sends under a different one, the packets are dropped. For special cases such as nested virtualization (a hypervisor inside the VM with its own inner VMs) or load balancing, you can allow this per VM under “More” (*Mehr*) with *fremde Absenderadressen zulassen*. The switch then remembers the address the VM used last and also delivers replies to it. The setting takes effect immediately, even while the VM is running, and applies to both network cards of the VM. Leave it off where you do not need it; the protection makes it harder for one VM to pose as another.
 
-**Lauschmodus (alle Pakete empfangen):** Normalerweise bekommt eine VM nur die Pakete, die an sie gerichtet sind, sowie Rundrufe. Für eine VM, die den Verkehr mitschneiden oder überwachen soll (etwa ein Angriffserkennungssystem), kannst du je VM unter „Mehr" den Lauschmodus einschalten („alle Pakete im Netzwerk empfangen"). Die VM sieht dann allen Verkehr ihres Netzwerks, auch den zwischen anderen VMs. Auch dieser Schalter wirkt sofort und gilt für beide Netzwerkkarten. Pakete an andere Empfänger werden weiterhin ganz normal zugestellt; die lauschende VM bekommt nur zusätzlich eine Kopie.
+**Promiscuous mode (receive all packets):** Normally a VM only receives packets addressed to it, plus broadcasts. For a VM that is meant to capture or monitor traffic (such as an intrusion detection system), you can turn on promiscuous mode per VM under “More” (*alle Pakete im Netzwerk empfangen*). The VM then sees all traffic on its network, including traffic between other VMs. This setting also takes effect immediately and applies to both network cards. Packets for other recipients are still delivered as usual; the listening VM merely gets an additional copy.
 
-## VMs voneinander trennen
-Im Browser legst du unter „Netzwerke“ bis zu 8 weitere Netzwerke an. Welches eine VM nutzt, wählst du beim Anlegen oder unter „Mehr“, auch bei laufender VM. Mit „Umbenennen“ gibst du einem Netzwerk später einen neuen Namen; die zugeordneten VMs bleiben daran, du musst also nichts neu einstellen.
-- **Nur zwischen den VMs:** ohne Verbindung nach außen und zum Host. Adressen trägst du entweder in den VMs selbst ein, oder du lässt den Host sie vergeben: Setze bei „Netzwerke" neben dem Netzwerk den Haken „Adressen vergeben". Dann bekommt jede VM in diesem Netzwerk beim Start von selbst eine feste Adresse aus `10.<Netz>.0.0/24` (die VMs stehen ab `.20`), ganz ohne eigenen DHCP-Server. Ein Router ist dafür nicht nötig; die VMs erreichen sich darüber direkt.
-- **Über das Netzwerkkabel mit VLAN:** Die Pakete tragen am Kabel die VLAN-Nummer (802.1Q). Dein Netzwerk-Switch muss dieses VLAN am Anschluss des
-  Hosts mit Kennzeichnung (tagged) weitergeben. Die VMs selbst merken davon nichts.
+## Separating VMs from each other
+In the browser you can create up to 8 further networks under “Networks”. You choose which one a VM uses when you create it or under “More”, even while the VM is running. With “Rename” (*Umbenennen*) you can give a network a new name later; its VMs stay connected, so there is nothing to set up again.
+- **Between VMs only:** without a connection to the outside or to the host. Either enter addresses in the VMs themselves or let the host assign them: under “Networks”, tick “Assign addresses” (*Adressen vergeben*) next to the network. Each VM in this network then automatically gets a fixed address from `10.<net>.0.0/24` at startup (VMs start at `.20`), without a DHCP server of your own. No router is needed; the VMs reach each other directly.
+- **Over the network cable with a VLAN:** Packets on the cable carry the VLAN number (802.1Q). Your network switch must pass this VLAN tagged on the port
+  of the host. The VMs themselves do not notice.
 
-VMs in verschiedenen Netzwerken erreichen einander nicht über den virtuellen Switch. Ein Router kann VLANs außerhalb trotzdem verbinden.
-Pakete, die eine VM selbst mit einer VLAN-Nummer versieht, verwirft der Switch.
-Nach einem Wechsel im laufenden Betrieb braucht die VM meist eine neue Adresse, zum Beispiel durch einen Neustart.
+VMs in different networks cannot reach each other through the virtual switch. A router outside can still connect VLANs.
+The switch drops packets that a VM tags with a VLAN number itself.
+After changing networks while running, the VM usually needs a new address, for example by restarting.
 
-**Sicherheit:** Die Verbindung ist mit TLS 1.2 verschlüsselt (ECDHE, P-256, AES-GCM oder ChaCha20). Aufrufe über HTTP leitet der Host auf
-HTTPS um. Jeder Host erzeugt seinen eigenen Schlüssel. Er liegt unverschlüsselt auf dem Datenträger, wie auch die VMs. Das Zertifikat gilt
-800 Tage und wird bei neuer Adresse oder kurz vor Ablauf ersetzt, dann ändert sich der Fingerabdruck. Eine feste Adresse vermeidet das.
-Gib die Weboberfläche trotzdem nicht ins Internet frei.
+**Security:** The connection is encrypted with TLS 1.2 (ECDHE, P-256, AES-GCM or ChaCha20). The host redirects HTTP requests to
+HTTPS. Each host generates its own key. It is stored unencrypted on the disk, as are the VMs. The certificate is valid for
+800 days and is replaced when the address changes or shortly before it expires; the fingerprint then changes. A fixed address avoids this.
+Even so, do not expose the web interface to the internet.
 
-## Eigenes Betriebssystem in einer VM installieren
-Am einfachsten lädst du die ISO in der Weboberfläche hoch. Ohne Netzwerk geht es so:
-1. Die ISO-Datei des Betriebssystems auf einen normalen USB-Stick kopieren, der mit FAT32, exFAT oder NTFS formatiert ist. Sie darf in einem Ordner
-   liegen, bis zu drei Ebenen tief. FAT32 fasst nur Dateien bis 4 GB, für größere nimm exFAT oder NTFS. Wirf den Stick in Windows aus, bevor du ihn abziehst. Ebenso geht ein als Abbild beschriebener Stick oder eine CD.
-2. In KernVisor `I` drücken, die ISO wählen und mit Enter übernehmen. Danach wird der Stick nicht mehr gebraucht. Er wird nur gelesen, nie verändert.
-3. Mit `N` eine VM anlegen und als Gastsystem die ISO wählen, mit `S` starten und mit `C` die Konsole öffnen.
-4. Die VM startet zuerst von ihrer Festplatte. Ist diese leer, startet sie von der CD. Esc beim Start zeigt ein Bootmenü.
+## Installing your own operating system in a VM
+The easiest way is to upload the ISO in the web interface. Without a network it works like this:
+1. Copy the operating system's ISO file to a normal USB stick formatted with FAT32, exFAT or NTFS. It may be in a folder,
+   up to three levels deep. FAT32 only holds files up to 4 GB; use exFAT or NTFS for larger ones. Eject the stick in Windows before you unplug it. A stick written as an image or a CD works too.
+2. In KernVisor press `I`, select the ISO and import it with Enter. The stick is no longer needed after that. It is only read, never changed.
+3. Create a VM with `N` and choose the ISO as the guest system, start it with `S` and open the console with `C`.
+4. The VM first boots from its disk. If the disk is empty, it boots from the CD. Esc during startup shows a boot menu.
 
-## Prozessorkerne
-KernVisor nutzt bis zu 32 Prozessorkerne des Rechners. Kern 1 kümmert sich um Netzwerk, Weboberfläche und Bildschirm, die anderen führen die VMs
-aus. Reichen sie nicht, hilft Kern 1 mit. Eine VM mit eigenem System bekommt 1 bis 8 Prozessoren, höchstens so viele, wie der Host Kerne hat.
-Einstellen lässt sich das beim Anlegen und später im Browser unter „Mehr“, solange die VM ausgeschaltet ist. Das mitgelieferte Linux nutzt einen.
-Mehr Prozessoren helfen nur Programmen, die sie auch nutzen. Für den Anfang genügen meist einer oder zwei.
+A step-by-step guide with screenshots is [in the wiki (German)](https://github.com/jaenicket/kernvisor/wiki/VM-an-der-Konsole-installieren).
 
-Du kannst KernVisor auch zum Ausprobieren in einer VM starten, wenn diese VT-x oder AMD-V weitergibt. Gib ihr dann höchstens so viele Prozessoren, wie der Rechner Kerne frei hat. Bekommt ein Kern zeitweise keine Rechenzeit, arbeiten die übrigen seit Version 0.63 weiter.
+## Processor cores
+KernVisor uses up to 32 processor cores of the computer. Core 1 takes care of the network, web interface and screen, the others run the VMs.
+If they are not enough, core 1 helps out. A VM with its own system gets 1 to 8 processors, at most as many as the host has cores.
+You can set this when creating the VM and later in the browser under “More” while the VM is off. The bundled Linux uses one.
+More processors only help programs that use them. One or two are usually enough to begin with.
 
-Startet ein Rechner mit mehreren Kernen nicht richtig, drücke im Startmenü `e`, ergänze am Ende der Zeile mit `mode=run` das Wort `nosmp` und
-starte mit Strg+X. Dann läuft alles auf einem Kern.
+You can also start KernVisor in a VM to try it out, provided that VM passes through VT-x or AMD-V. Give it at most as many processors as the computer has free cores. If a core temporarily gets no CPU time, the others have kept working since version 0.63.
 
-## Arbeitsspeicher
-Eine VM bekommt 64 MB bis 60 GB. Ändern lässt sich das im Browser unter „Mehr“, solange die VM ausgeschaltet ist. Für mehr als 3 GB braucht das Gastsystem 64 Bit.
+If a computer with several cores does not start properly, press `e` in the boot menu, add the word `nosmp` at the end of the line with `mode=run` and
+boot with Ctrl+X. Everything then runs on one core.
 
-**Überbelegung (mehr zugesagter Speicher als vorhanden).** Der Host teilt einer VM ihren Speicher nicht mehr fest beim Start zu, sondern erst, sobald das Gastsystem eine Seite wirklich beschreibt. Noch unberührte Seiten teilen sich eine einzige, nur lesbare Leerseite; beim ersten Schreibzugriff bekommt die Seite eine eigene Kopie (Kopie bei Schreibzugriff). Der Host rechnet dabei in Seiten zu 4 KB. Ist ein Bereich von 2 MB etwa zur Hälfte belegt und genug Speicher frei, legt er ihn zu einem Stück zusammen, damit der Prozessor schneller darauf zugreift. So darf die Summe des zugesagten Speichers aller VMs den vorhandenen übersteigen: Du kannst zum Beispiel sechs VMs mit je 1 GB auf einem Host mit 3 GB starten. Der Host zeigt in der Übersicht, wie viel zusammen zugesagt ist, und meldet „überbelegt“, sobald das mehr ist als der ganze Host-Speicher.
+## Memory
+A VM gets 64 MB to 60 GB. You can change this in the browser under “More” while the VM is off. For more than 3 GB the guest system must be 64-bit.
 
-Leere Seiten holt der Host auch bei laufenden VMs von selbst zurück. Er sucht dafür reihum in kleinen Schritten, je nach Größe der VMs dauert eine Runde 20 Sekunden bis wenige Minuten; wird der Speicher knapp, sucht er schneller. „Leer“ heißt: Die Seite enthält nur Nullen. Löscht ein Gastsystem Dateien oder beendet Programme, bleiben deren alte Inhalte meist im Speicher stehen. Solche Seiten sehen von außen weiterhin belegt aus. Damit sie trotzdem zurückkommen, gibt es das Ballon-Gerät, siehe unten. Während eines Umzugs im Betrieb und eines Snapshots mit Arbeitsspeicher ruht die Suche.
+**Overcommitment (more memory promised than present).** The host does not assign a VM its memory at startup but only when the guest actually writes to a page. Untouched pages share a single read-only zero page; on the first write the page gets its own copy (copy on write). The host works in pages of 4 KB. When about half of a 2 MB region is in use and enough memory is free, the host merges it into one piece so that the processor can access it faster. The total memory promised to all VMs may therefore exceed what is installed: for example, you can start six VMs with 1 GB each on a host with 3 GB. The overview shows how much has been promised in total and reports “overcommitted” (*überbelegt*) once this exceeds the host's entire memory.
 
-**Speicherrückgabe mit dem Ballon-Gerät.** VMs mit dem mitgelieferten Linux und VMs mit virtio-Geräten haben ein Ballon-Gerät (virtio-balloon). Den Treiber bringt Linux mit, er lädt von selbst. Damit geht dreierlei:
+The host also reclaims empty pages from running VMs on its own. It searches in turn in small steps; depending on the size of the VMs, one round takes 20 seconds to a few minutes, and it searches faster when memory runs low. “Empty” means that the page contains only zeros. When a guest deletes files or ends programs, their old contents usually remain in memory. From the outside such pages still look used. The balloon device, described below, exists to get them back as well. The search pauses during a live migration and while a snapshot with memory is taken.
 
-- **Freien Speicher melden.** Gibt das Gastsystem Speicher frei, meldet es das, und der Host bekommt ihn meist innerhalb von Sekunden zurück, auch wenn noch alter Inhalt darin steht. Das kann Linux ab Version 5.7, zum Beispiel Ubuntu ab 22.04. Neuere Versionen behalten bis zu einem Achtel des Speichers noch eine Weile für sich.
-- **Bei Engpässen abgeben.** Sind weniger als 10 % des Host-Speichers frei, bittet der Host die laufenden VMs schrittweise um Speicher. Eine VM behält dabei immer ihre Reservierung und mindestens die Hälfte ihres Speichers. Sind wieder mehr als 20 % frei, bekommt sie alles zurück.
-- **Obergrenze einhalten.** Hat eine VM eine Obergrenze, sieht das Gastsystem ab dem Laden des Treibers entsprechend weniger Speicher und teilt ihn sich ein. Setze die Obergrenze am besten bei ausgeschalteter VM.
+**Returning memory with the balloon device.** VMs with the bundled Linux and VMs with virtio devices have a balloon device (virtio-balloon). Linux includes the driver and loads it automatically. It does three things:
 
-Der Überblick zeigt je VM, ob die Speicherrückgabe aktiv ist und wie viel im Ballon steckt. Bei IDE- und AHCI-Geräten fehlt der Ballon, ebenso bei VMs, die in Version 0.58 oder früher angehalten wurden, bis zu ihrem nächsten Neustart.
+- **Report free memory.** When the guest frees memory, it reports this, and the host usually gets it back within seconds, even if it still holds old contents. Linux supports this from version 5.7, for example Ubuntu from 22.04. Newer versions keep up to an eighth of the memory for themselves for a while.
+- **Give memory back when it is scarce.** If less than 10 % of the host's memory is free, the host asks the running VMs for memory step by step. A VM always keeps its reservation and at least half of its memory. Once more than 20 % is free again, it gets everything back.
+- **Respect the limit.** If a VM has a limit, the guest sees correspondingly less memory once the driver has loaded and budgets accordingly. It is best to set the limit while the VM is off.
 
-Belegt eine VM mehr, als der Host noch frei hat, und lässt sich auch nichts mehr zurückgewinnen, hält der Host diese eine VM mit einer Meldung an, statt den ganzen Host zu gefährden.
+The overview shows per VM whether memory return is active and how much is in the balloon. The balloon is missing with IDE and AHCI devices, and in VMs that were suspended in version 0.58 or earlier until their next restart.
 
-**Reservierung und Obergrenze je VM.** Unter „Mehr“ lassen sich zwei Grenzen je VM einstellen, auch im laufenden Betrieb:
-- **Speicher mindestens (Reservierung).** Diese Menge hält der Host für die VM frei, sobald sie läuft, egal wie viel die anderen VMs gerade brauchen. So bekommt eine wichtige VM ihren Speicher garantiert, selbst bei starker Überbelegung. Der Host lässt eine VM nur starten, wenn die Reservierungen aller laufenden VMs zusammen in den Host passen; sonst meldet er, dass die Zusagen den Speicher übersteigen.
-- **Speicher höchstens (Obergrenze).** Mehr als diese Menge belegt die VM nie, auch wenn das Gastsystem danach verlangt. Das bremst eine einzelne gierige VM, damit sie den anderen nicht den Speicher wegnimmt. 0 bedeutet „unbegrenzt“. Die Obergrenze liegt stets zwischen der Reservierung und dem eingestellten Arbeitsspeicher der VM.
+If a VM uses more than the host has left and nothing more can be reclaimed, the host pauses that one VM with a message instead of endangering the whole host.
 
-Reservierung und Obergrenze ergänzen die Priorität bei der Überbelegung: die Reservierung sichert einer VM ihr Minimum, die Obergrenze deckelt eine andere. Braucht ein Gast tatsächlich mehr, als seine Obergrenze erlaubt, verhält sich das mit Ballon-Treiber wie zu wenig eingebauter Speicher. Ohne Treiber hält der Host die VM an der Grenze mit einer Meldung an.
+**Reservation and limit per VM.** Under “More” you can set two limits per VM, even while it is running:
+- **Minimum memory (reservation).** The host keeps this amount free for the VM as soon as it runs, no matter how much the other VMs need. An important VM is thus guaranteed its memory even under heavy overcommitment. The host only starts a VM if the reservations of all running VMs fit into the host together; otherwise it reports that the promises exceed the memory.
+- **Maximum memory (limit).** The VM never uses more than this amount, even if the guest asks for it. This restrains a single greedy VM so that it does not take memory away from the others. 0 means “unlimited”. The limit always lies between the reservation and the configured memory of the VM.
 
-**Ressourcenpools: Speicher für eine ganze Gruppe.** Neben jeder Gruppe steht in der Weboberfläche der Knopf „Pool“. Er legt zwei Werte fest, die für alle VMs der Gruppe zusammen gelten:
-- **Reservieren.** Diese Menge hält der Host für die Gruppe frei, auch solange dort keine VM läuft. Andere VMs können sie nicht belegen. Reservierungen einzelner VMs der Gruppe zählen in diese Menge hinein.
-- **Höchstens vergeben.** Der eingestellte Arbeitsspeicher aller eingeschalteten VMs der Gruppe bleibt zusammen unter dieser Grenze. Eine VM, die darüber hinausginge, startet erst, wenn in der Gruppe wieder Platz ist; der Host nennt dabei die Zahlen. So gerät eine laufende VM durch den Pool nie in Speichernot.
+Reservation and limit complement priority under overcommitment: the reservation secures a VM its minimum, the limit caps another. If a guest really needs more than its limit allows, it behaves with a balloon driver as if too little memory were installed. Without the driver, the host pauses the VM at the limit with a message.
 
-Möglich sind bis zu 8 Pools. Mit 0 in beiden Feldern endet ein Pool, die Gruppe bleibt. Pools gelten je Host und stehen in der Sicherung der Host-Einstellungen. Ändern dürfen sie Konten mit Verwaltungsrechten. Die Rechenzeit verteilst du weiterhin je VM.
+**Resource pools: memory for a whole group.** Next to each group in the web interface is the button “Pool”. It sets two values that apply to all VMs of the group together:
+- **Reserve** (*Reservieren*). The host keeps this amount free for the group, even while no VM is running in it. Other VMs cannot use it. Reservations of individual VMs in the group count towards this amount.
+- **Assign at most** (*Höchstens vergeben*). The configured memory of all powered-on VMs in the group stays below this limit in total. A VM that would exceed it only starts once there is room in the group again; the host states the figures. A pool therefore never causes a running VM to run short of memory.
 
-## Virtuelle Geräte
-Beim Anlegen einer VM mit eigener ISO wählst du die Geräte aus. Bei ausgeschalteter VM lässt sich die Wahl im Browser unter „Mehr“ ändern.
-- **virtio:** schnell, für Linux die beste Wahl.
-- **IDE + Intel-Netz:** Festplatte am IDE-Kanal und Netzwerkkarte Intel PRO/1000 (82540EM) für Systeme ohne virtio-Treiber.
-- **AHCI/SATA + Intel-Netz:** Festplatte an einem AHCI-Controller (wie bei heutiger Hardware) und dieselbe Intel-Netzwerkkarte. Für neuere Systeme ohne virtio-Treiber, besonders Windows, das für AHCI einen eingebauten Treiber mitbringt. Schneller und zeitgemäßer als IDE. Startet mit BIOS und, seit 0.60, auch mit UEFI.
+Up to 8 pools are possible. Setting both fields to 0 ends a pool; the group remains. Pools apply per host and are included in the backup of the host settings. Accounts with administrative rights may change them. CPU time is still distributed per VM.
 
-Alle Varianten haben APIC, I/O-APIC und eine Maus. Im Browser fängt ein Klick auf den Bildschirm die Maus ein, Esc gibt sie wieder frei. Die Wahl lässt sich bei ausgeschalteter VM jederzeit umstellen; das Gastsystem findet seine Festplatte danach meist von selbst wieder, weil es sie an ihrer Kennung erkennt. Bestehende VMs behalten ihre bisherige Einstellung unverändert.
+## Virtual devices
+When you create a VM with your own ISO, you choose its devices. While the VM is off, you can change the choice in the browser under “More”.
+- **virtio:** fast, the best choice for Linux.
+- **IDE + Intel network:** a disk on the IDE channel and an Intel PRO/1000 network card (82540EM) for systems without virtio drivers.
+- **AHCI/SATA + Intel network:** a disk on an AHCI controller (as in current hardware) and the same Intel network card. For newer systems without virtio drivers, especially Windows, which has a built-in AHCI driver. Faster and more modern than IDE. Boots with BIOS and, since 0.60, also with UEFI.
 
-## Systemangaben für das Gastsystem (SMBIOS/DMI)
-Jede VM bekommt von der Firmware vollständige SMBIOS-Tabellen (DMI), also die Angaben, die ein echter Rechner über sich selbst bereitstellt: Hersteller, Modell, BIOS mit Version und Datum, Hauptplatine, Gehäuse, Prozessor mit Kern- und Thread-Zahl sowie der Arbeitsspeicher. KernVisor trägt sich dort als Hersteller **KernVisor** mit dem Modell **KernVisor Virtual Machine** und der laufenden Version ein; Kernzahl und Speichergröße richten sich nach der jeweiligen VM.
+All variants have an APIC, an I/O APIC and a mouse. In the browser, a click on the screen captures the mouse and Esc releases it. You can change the choice at any time while the VM is off; the guest usually finds its disk again by itself because it recognizes it by its identifier. Existing VMs keep their current setting unchanged.
 
-Das Gastsystem liest diese Angaben ohne Zusatzprogramm aus – unter Linux zum Beispiel über `/sys/class/dmi/id` oder `dmidecode`, unter Windows über die Systeminformationen (msinfo32) und die übliche Inventar- und Verwaltungssoftware. Das hilft vor allem Windows-Gästen und Werkzeugen, die Geräte anhand dieser Kennung erkennen oder auflisten, und bringt die VM näher an einen echten Rechner heran. Die Tabellen stehen sowohl bei BIOS- als auch bei UEFI-Start und bei beiden Gerätevarianten zur Verfügung.
+## System information for the guest (SMBIOS/DMI)
+The firmware gives every VM complete SMBIOS tables (DMI), the information a real computer provides about itself: manufacturer, model, BIOS with version and date, mainboard, chassis, processor with core and thread count, and memory. KernVisor enters itself as the manufacturer **KernVisor** with the model **KernVisor Virtual Machine** and the running version; the number of cores and memory size match the VM.
 
-## Start mit BIOS oder UEFI
-Beim Anlegen einer VM mit eigener ISO wählst du, ob sie mit BIOS oder mit UEFI startet. UEFI passt zu neueren Systemen und zu Festplatten über 2 TB.
-BIOS ist voreingestellt und startet etwas schneller. Bleib nach der Installation bei der gewählten Art, denn ein installiertes System startet meist nur damit.
-Zum Umstellen gibt es im Browser unter „Mehr“ das Feld „Start mit“, solange die VM ausgeschaltet ist.
+The guest reads this information without extra software: on Linux, for example, through `/sys/class/dmi/id` or `dmidecode`, on Windows through System Information (msinfo32) and the usual inventory and management software. This mainly helps Windows guests and tools that recognize or list devices by this identification, and brings the VM closer to a real computer. The tables are available with BIOS and UEFI boot and with both device variants.
 
-Die UEFI-Einstellungen einer VM, zum Beispiel die Starteinträge der Betriebssysteme, liegen im Datenspeicher und belegen 1 MB je VM.
-Ein Klon übernimmt sie. Snapshots enthalten sie nicht. Findet die VM nichts Startbares, versucht sie es über das Netzwerk (PXE).
+## Booting with BIOS or UEFI
+When you create a VM with your own ISO, you choose whether it boots with BIOS or UEFI. UEFI suits newer systems and disks over 2 TB.
+BIOS is the default and starts a little faster. Stay with your choice after the installation, because an installed system usually only boots that way.
+To change it, use the field “Boot with” (*Start mit*) in the browser under “More” while the VM is off.
 
-## TPM und Secure Boot für VMs
-VMs mit UEFI können ein eigenes TPM 2.0 und Secure Boot bekommen. Du wählst beides beim Anlegen im Feld „Sicherheit“ oder später unter „Mehr“, solange die VM ausgeschaltet ist.
+A VM's UEFI settings, such as the boot entries of the operating systems, are kept in the datastore and take 1 MB per VM.
+A clone takes them over. Snapshots do not contain them. If the VM finds nothing bootable, it tries the network (PXE).
 
-- **TPM 2.0** ist ein Sicherheitsbaustein, der Schlüssel verwahrt und den Startvorgang misst. Betriebssysteme verschlüsseln damit zum Beispiel ihre Festplatte und öffnen sie beim Start ohne Passwort.
-  Jede VM hat ihr eigenes. Sein Inhalt liegt im Datenspeicher neben den UEFI-Einstellungen, in zwei Kopien gegen Stromausfall.
-- **Secure Boot** lässt nur Startdateien zu, deren Signatur zu den Schlüsseln von Microsoft passt. Das gilt für Windows und viele Linux-Systeme, zum Beispiel Ubuntu, Debian und Fedora.
-  Startet eine Installations-ISO damit nicht, schalte Secure Boot für diese VM aus.
+## TPM and Secure Boot for VMs
+VMs with UEFI can have their own TPM 2.0 and Secure Boot. You choose both when creating the VM in the field “Security” (*Sicherheit*) or later under “More” while the VM is off.
 
-Gut zu wissen:
+- **TPM 2.0** is a security component that stores keys and measures the boot process. Operating systems use it, for example, to encrypt their disk and unlock it at startup without a password.
+  Each VM has its own. Its contents are kept in the datastore next to the UEFI settings, in two copies to guard against power failure.
+- **Secure Boot** only allows boot files whose signature matches Microsoft's keys. This applies to Windows and many Linux systems, for example Ubuntu, Debian and Fedora.
+  If an installation ISO does not boot with it, turn off Secure Boot for this VM.
 
-- Schalte Secure Boot am besten vor der Installation ein. Eine spätere Änderung verändert die Messwerte. Eine mit dem TPM verschlüsselte Festplatte fragt danach nach ihrem Wiederherstellungsschlüssel.
-- Bewahre Wiederherstellungsschlüssel immer außerhalb der VM auf.
-- Klone, Sicherungen und umgezogene VMs behalten den Inhalt des TPM, damit verschlüsselte Festplatten sich weiter öffnen. Ein Klon hat dann dieselbe TPM-Identität wie das Original.
-  Eine neue bekommt er, wenn du das TPM einmal ausbaust und wieder einbaust. Dabei wird der alte Inhalt gelöscht.
-- Snapshots der Festplatten enthalten das TPM nicht. Snapshots mit Arbeitsspeicher enthalten es und setzen es mit zurück.
-- Eine angehaltene VM mit TPM lässt sich nur mit genau derselben KernVisor-Version fortsetzen. Fahre solche VMs deshalb vor einer Aktualisierung herunter. Auch der Umzug im Betrieb braucht dieselbe Version.
-- Das TPM rechnet auf dem Host in einem abgeschotteten Bereich ohne Rechte am übrigen System. Ist sein Inhalt beschädigt, etwa durch eine veränderte Sicherungsdatei, meldet nur das TPM dieser VM einen Fehler. Der Host und die übrigen VMs laufen weiter.
-- Der Inhalt des TPM liegt unverschlüsselt im Datenspeicher des Hosts und in den Sicherungsdateien. Er schützt vor Angriffen aus dem Netz und im Gastsystem, nicht vor Personen mit Zugriff auf den Host.
-- Die Schlüssel von Secure Boot und alle Einstellungen, die nur die Firmware ändern darf, sind auch vor Angreifern mit vollen Rechten im Gastsystem geschützt. Sobald das Betriebssystem übernimmt, sperrt die Firmware sie.
-  Verändert sie danach jemand an der Firmware vorbei, stellt der Host sie beim nächsten Neustart oder Ausschalten wieder her und schreibt das ins Protokoll. Starteinträge und andere erlaubte Variablen kann das Betriebssystem weiter ändern.
-- Die Sperrliste von Secure Boot (dbx) darf das Betriebssystem erweitern, aber nicht kürzen. Neue Schlüssel in PK, KEK und db nimmt der Host aus einem laufenden Betriebssystem nicht an, auch nicht aus dessen Aktualisierungen.
-  Die Zertifikate von Microsoft aus den Jahren 2011 und 2023 sind bereits enthalten. Eigene Schlüssel kannst du im Einrichtungsmenü der Firmware hinterlegen, oder aus dem Betriebssystem heraus, solange noch kein Hauptschlüssel (PK) da ist.
+Good to know:
 
-## Snapshots und Klone
-Ein Snapshot hält den Stand der Festplatte fest, auch bei laufender VM. Bei einer laufenden VM nimmt er auf Wunsch den **Arbeitsspeicher** mit auf.
-- **Mit Arbeitsspeicher** kehrst du genau zu diesem Augenblick zurück, mit allen offenen Programmen: ausschalten, zurücksetzen, „Fortsetzen“. Beim Anlegen läuft die VM weiter
-  und steht nur zum Schluss kurz still. Der Snapshot braucht zusätzlich so viel Platz wie ihr Arbeitsspeicher und lässt sich beliebig oft verwenden.
-- Dazu müssen Arbeitsspeichergröße, Prozessoren, Netzwerkkarten und Geräteart so eingestellt sein wie beim Snapshot. Er passt nur zur selben Art von Prozessor. Nach einem
-  Update von KernVisor kann es sein, dass nur noch die Festplatte zurückkehrt, der Host sagt das dann. Verbindungen von damals bestehen meist nicht mehr.
-- **Ohne Arbeitsspeicher** startet die VM nach dem Zurücksetzen wie nach einem Stromausfall. Am saubersten wird ein solcher Snapshot, wenn sie vorher heruntergefahren ist.
-- Bis zu 8 Snapshots je VM. Jeder reserviert im Datenspeicher so viel Platz, wie die Festplatten der VM zusammen groß sind.
-- Hat eine VM zwei Festplatten, hält ein Snapshot beide im selben Augenblick fest und setzt sie gemeinsam zurück.
-- Zurücksetzen geht bei ausgeschalteter VM. Alles, was nach dem Snapshot gespeichert wurde, geht dabei verloren, auch neuere Snapshots.
-- Ist ein Snapshot vorhanden, dauert der erste Schreibzugriff auf jeden Bereich etwas länger, weil der alte Inhalt vorher gesichert wird.
-- Ein Stromausfall schadet nicht: Ein begonnenes Zurücksetzen läuft beim nächsten Start weiter.
-- Löschen geht auch bei laufender VM, nur der neueste Snapshot braucht dafür eine ausgeschaltete VM. Der einzige Snapshot lässt sich immer löschen.
-- Ein **Zeitplan** legt Snapshots von selbst an: im Browser unter „Snapshots“ und „Zeitplan“ mit Wochentagen, Uhrzeit und der Zahl der Snapshots, die
-  erhalten bleiben (1 bis 7), am Host mit `M` und `P`. Der älteste aus dem Zeitplan geht erst, wenn der neue gespeichert ist. Reicht der Platz nicht für
-  beide, geht er vorher. Selbst angelegte Snapshots bleiben unberührt. War der Host zur geplanten Zeit aus, holt er den Snapshot nach dem Start nach. Hat sich
-  auf den Festplatten nichts geändert, entsteht kein neuer. Es gilt die Uhr des Hosts, siehe unten.
-- Snapshots liegen auf demselben Datenträger und ersetzen keine Datensicherung. Dafür gibt es „Sichern“, siehe unten.
+- It is best to turn on Secure Boot before the installation. A later change alters the measurements. A disk encrypted with the TPM will then ask for its recovery key.
+- Always keep recovery keys outside the VM.
+- Clones, backups and migrated VMs keep the contents of the TPM so that encrypted disks can still be opened. A clone then has the same TPM identity as the original.
+  It gets a new one if you remove the TPM once and add it again. This erases the old contents.
+- Disk snapshots do not contain the TPM. Snapshots with memory contain it and revert it as well.
+- A suspended VM with a TPM can only be resumed with exactly the same KernVisor version. Shut such VMs down before an update. Live migration also needs the same version.
+- The TPM computes on the host in a sealed-off area without rights to the rest of the system. If its contents are damaged, for example by a modified backup file, only the TPM of that VM reports an error. The host and the other VMs keep running.
+- The contents of the TPM are stored unencrypted in the host's datastore and in the backup files. It protects against attacks from the network and inside the guest, not against people with access to the host.
+- The Secure Boot keys and all settings that only the firmware may change are also protected from attackers with full rights inside the guest. As soon as the operating system takes over, the firmware locks them.
+  If someone then changes them bypassing the firmware, the host restores them at the next restart or shutdown and records this in the log. The operating system can still change boot entries and other permitted variables.
+- The operating system may extend the Secure Boot revocation list (dbx) but not shorten it. The host does not accept new keys in PK, KEK and db from a running operating system, not even from its updates.
+  Microsoft's certificates from 2011 and 2023 are already included. You can add your own keys in the firmware's setup menu, or from the operating system as long as there is no platform key (PK) yet.
 
-Ein Klon ist eine unabhängige Kopie mit eigenen Festplatten und eigenen MAC-Adressen. Die Vorlage muss dafür ausgeschaltet sein.
+## Snapshots and clones
+A snapshot captures the state of the disk, even while the VM is running. For a running VM it can also include the **memory**.
+- **With memory** you return to exactly that moment, with all open programs: power off, revert, “Resume” (*Fortsetzen*). While the snapshot is taken, the VM keeps running
+  and only pauses briefly at the end. The snapshot additionally needs as much space as the VM's memory and can be used any number of times.
+- For this, memory size, processors, network cards and device type must be set as they were at the time of the snapshot. It only fits the same type of processor. After a
+  KernVisor update, it may be that only the disk can be reverted; the host will tell you. Connections from that time usually no longer exist.
+- **Without memory** the VM starts after reverting as if after a power failure. Such a snapshot is cleanest if the VM was shut down beforehand.
+- Up to 8 snapshots per VM. Each reserves as much space in the datastore as the VM's disks take up together.
+- If a VM has two disks, a snapshot captures both at the same moment and reverts them together.
+- Reverting works while the VM is off. Everything saved after the snapshot is lost, including newer snapshots.
+- While a snapshot exists, the first write to each region takes a little longer because the old contents are saved first.
+- A power failure does no harm: a revert that has begun continues at the next start.
+- Deleting also works while the VM is running; only the newest snapshot needs the VM to be off. A sole snapshot can always be deleted.
+- A **schedule** creates snapshots automatically: in the browser under “Snapshots” and “Schedule” (*Zeitplan*) with weekdays, time and the number of snapshots
+  to keep (1 to 7), on the host with `M` and `P`. The oldest scheduled one is only removed once the new one is saved. If there is not enough space for
+  both, it goes first. Snapshots you created yourself are left alone. If the host was off at the scheduled time, it makes up for the snapshot after starting. If
+  nothing has changed on the disks, no new one is created. The host's clock applies, see below.
+- Snapshots are on the same disk and do not replace a backup. For that there is “Back up” (*Sichern*), see below.
 
-## Überblick über alle VMs
-„Überblick“ zeigt im Browser alle VMs auf einen Blick, ohne jede einzeln zu öffnen. Oben stehen die Werte des Hosts: wie viele VMs laufen, die Rechenlast zusammen, der belegte und der zugesagte Arbeitsspeicher (mit Hinweis „überbelegt“, wenn mehr zugesagt ist als vorhanden) und der freie Datenspeicher. Darunter steht je VM eine Zeile mit Status, Prozessorlast, belegtem und eingestelltem Arbeitsspeicher samt Reservierung und Obergrenze sowie dem laufenden Durchsatz von Festplatte und Netzwerk. Die Tabelle aktualisiert sich von selbst, laufende VMs stehen oben. So erkennst du schnell, wo viel los ist und wo Luft bleibt.
+A clone is an independent copy with its own disks and its own MAC addresses. The source must be powered off.
 
-Ganz unten steht die **Gesundheit der Datenträger** im Host: Zustand, Temperatur, Abnutzung und Betriebsstunden. Der Host liest sie alle 30 Sekunden aus dem Datenträger selbst (SMART bei SATA, das Gesundheitsprotokoll bei NVMe).
-Bei SATA legt jeder Hersteller die Bedeutung mancher Einzelwerte selbst fest, die Abnutzung ist dort deshalb ein Richtwert. Gibt ein Datenträger keine Auskunft, steht das in der Tabelle. USB-Laufwerke fragt der Host nicht ab.
-Die Anzeige warnt oft rechtzeitig, aber nicht immer: Manche Datenträger fallen ohne Vorzeichen aus. Regelmäßige Sicherungen bleiben wichtig.
+## Overview of all VMs
+“Overview” (*Überblick*) shows all VMs at a glance in the browser without opening each one. At the top are the host's figures: how many VMs are running, the total CPU load, the used and promised memory (marked “overcommitted” if more is promised than present) and the free datastore space. Below is one row per VM with status, CPU load, used and configured memory including reservation and limit, and the current disk and network throughput. The table refreshes itself, with running VMs at the top. You can quickly see where a lot is going on and where there is room.
 
-Bei jeder laufenden VM zeigt der Host auch ihre **IP-Adresse** an – im „Überblick“ unter dem Namen und unter „Mehr“ bei den Netzwerkangaben. Dafür ist kein Zusatzprogramm im Gast nötig: Der virtuelle Switch liest die Adresse einfach aus dem Netzverkehr der VM mit, sobald sie eine hat und etwas sendet. Hat eine VM mehrere Adressen, steht die zuletzt gesehene. Nach dem Ausschalten verschwindet die Anzeige wieder.
+At the very bottom is the **health of the disks** in the host: condition, temperature, wear and operating hours. The host reads them from the disk itself every 30 seconds (SMART for SATA, the health log for NVMe).
+With SATA, each manufacturer defines the meaning of some values itself, so wear is only a guide there. If a disk gives no information, the table says so. The host does not query USB drives.
+The display often warns in time, but not always: some disks fail without any sign. Regular backups remain important.
 
-Ebenso zeigt der Host unter „Mehr" den **Hostnamen** einer laufenden VM, sofern das Gastsystem ihn beim Holen seiner Adresse mitsendet (DHCP-Option 12, wie es die meisten Systeme tun). Das mitgelieferte Linux nutzt dafür den Namen der VM. Auch hierfür ist kein Zusatzprogramm im Gast nötig.
+For each running VM the host also shows its **IP address**, in the overview below the name and under “More” with the network details. No extra software is needed in the guest: the virtual switch simply reads the address from the VM's network traffic as soon as it has one and sends something. If a VM has several addresses, the one seen last is shown. It disappears after the VM is powered off.
 
-Unter „Mehr" kannst du jeder VM außerdem eine kurze **Notiz** geben – zum Beispiel, wofür sie da ist oder wer sie betreut. Sie steht im „Überblick" unter dem Namen und bleibt über Neustarts hinweg erhalten. Ein Umzug auf einen anderen Host nimmt sie mit.
+Under “More” the host also shows the **host name** of a running VM if the guest sends it when obtaining its address (DHCP option 12, as most systems do). The bundled Linux uses the name of the VM. This needs no extra software in the guest either.
 
-Ebenfalls unter „Mehr" gibst du einer VM eine frei wählbare **Gruppe** (einen Ordner), etwa „Server", „Test" oder „Kundennetz". Im „Überblick" stehen die VMs dann unter Überschriften nach Gruppen gebündelt – VMs ohne Gruppe zuerst, danach die Gruppen in alphabetischer Reihenfolge. Das hilft, bei vielen VMs den Überblick zu behalten. Eine Gruppe ordnet zunächst nur die Ansicht. Auf Wunsch wird sie zum Ressourcenpool, siehe „Arbeitsspeicher“. Beim Klonen und beim Umzug auf einen anderen Host geht die Gruppe nicht mit.
+Under “More” you can also give each VM a short **note** (*Notiz*), for example what it is for or who looks after it. It appears in the overview below the name and survives restarts. A move to another host takes it along.
 
-## Auslastung
-„Auslastung“ zeigt im Browser den Verlauf: wie viel Rechenzeit, Festplatten- und Netzwerkverkehr eine VM oder der ganze Host über die Zeit braucht. Zur Wahl stehen die letzten
-10 Minuten, die letzte Stunde und der letzte Tag. Fährst du mit der Maus oder den Pfeiltasten durch das Diagramm, erscheinen die genauen Werte.
-- 100 % Prozessor heißt bei einer VM, dass alle ihre Prozessoren voll rechnen, und beim Host, dass alle Kerne für VMs rechnen.
-- Der Verlauf liegt im Arbeitsspeicher und beginnt nach einem Neustart des Hosts von vorn. Der Tag besteht aus Mittelwerten über je 5 Minuten.
+Also under “More” you can assign a VM to a **group** (*Gruppe*, a folder) of your choice, such as “Server”, “Test” or “Customer network”. The overview then lists the VMs under group headings, VMs without a group first, followed by the groups in alphabetical order. This helps to keep track of many VMs. A group initially only organizes the view. If you wish, it becomes a resource pool, see “Memory”. The group is not carried over when cloning or moving to another host.
 
-## Rechenzeit verteilen
-Unter „Mehr“ stellst du ein, wie viel Rechenzeit eine VM bekommt. Beides wirkt sofort, auch bei laufender VM.
-- **Priorität:** Sie zählt nur, wenn mehr VMs rechnen wollen, als der Host schafft. „Hoch“ bekommt dann doppelt so viel wie „normal“ und „normal“
-  doppelt so viel wie „niedrig“, gerechnet je Prozessor der VM. Solange Kerne frei sind, bremst eine niedrige Priorität nicht.
-- **Rechenzeit höchstens in %:** Mehr nutzt die VM nie, auch wenn der Host sonst nichts zu tun hat. 100 % heißt alle ihre Prozessoren ohne Grenze.
-  Mit einer kleinen Zahl startet das System in der VM entsprechend langsamer.
+## Usage history
+“Usage” (*Auslastung*) shows the history in the browser: how much CPU time, disk and network traffic a VM or the whole host uses over time. You can choose the last
+10 minutes, the last hour or the last day. Move through the chart with the mouse or arrow keys to see exact values.
+- For a VM, 100 % CPU means that all its processors are fully busy; for the host, that all cores are working for VMs.
+- The history is kept in memory and starts afresh after the host restarts. The day consists of averages over 5 minutes each.
 
-**Uhr der VM unter Last:** Muss eine VM warten, holt KernVisor die verpassten Takte ihres Zeitgebers (PIT) danach der Reihe nach nach, bis zu zwei Sekunden Rückstand. So geht die Uhr auch in Systemen richtig,
-die ihre Zeit aus Takten zählen, zum Beispiel DOS oder ältere Linux-Versionen. Braucht ein System für einen Takt länger als bis zum nächsten, bleibt daneben immer Zeit für die Programme.
+## Distributing CPU time
+Under “More” you set how much CPU time a VM gets. Both settings take effect immediately, even while the VM is running.
+- **Priority:** It only matters when more VMs want to compute than the host can handle. “High” (*hoch*) then gets twice as much as “normal”, and “normal”
+  twice as much as “low” (*niedrig*), calculated per processor of the VM. As long as cores are free, a low priority does not slow anything down.
+- **Maximum CPU time in %** (*Rechenzeit höchstens in %*)**:** The VM never uses more, even if the host has nothing else to do. 100 % means all of its processors without a limit.
+  With a small number, the system in the VM starts correspondingly slower.
 
-Ein Klon übernimmt die Einstellungen, eine Sicherungsdatei enthält sie nicht.
+**The VM's clock under load:** If a VM has to wait, KernVisor delivers the missed ticks of its timer (PIT) one after another afterwards, up to a backlog of two seconds. The clock therefore also stays right in systems
+that count time in ticks, such as DOS or older Linux versions. If a system takes longer to handle a tick than the time until the next one, there is always time left for its programs.
 
-## Netzwerk-Tempo begrenzen
-Unter „Mehr“ lässt sich je VM einstellen, wie schnell ihr Netzwerk höchstens laufen darf („Netzwerk höchstens in MBit/s“, 0 = unbegrenzt). Das wirkt sofort, auch bei laufender VM. So nimmt eine VM mit viel Verkehr den anderen nicht die ganze Leitung weg. Der Host zählt dafür laufend mit und verwirft die Pakete, die über der Grenze liegen; das Gastsystem drosselt daraufhin von selbst, wie bei einer langsameren Leitung. Die Grenze gilt **je Richtung**: der ausgehende und der ankommende Verkehr dürfen jeweils bis zu diesem Tempo laufen, wie bei einer Netzwerkkarte mit dieser Geschwindigkeit. Sie umfasst beide Netzwerkkarten einer VM zusammen. Im „Überblick“ steht die Grenze bei der betroffenen VM. Ein Klon übernimmt sie, eine Sicherungsdatei enthält sie nicht.
+A clone takes over the settings; a backup file does not contain them.
 
-## Benutzerkonten
-Neben `admin` kannst du im Browser unter „Benutzer“ bis zu 8 Konten mit eigenem Passwort anlegen.
-| Rolle | Rechte |
+## Limiting network speed
+Under “More” you can set how fast the network of each VM may run at most (*Netzwerk höchstens in MBit/s*, 0 = unlimited). This takes effect immediately, even while the VM is running. A VM with a lot of traffic thus does not take the whole line away from the others. The host keeps count and drops packets above the limit; the guest then slows down by itself, as on a slower line. The limit applies **per direction**: outgoing and incoming traffic may each run up to this speed, as with a network card of that speed. It covers both network cards of a VM together. The overview shows the limit for the VM concerned. A clone takes it over; a backup file does not contain it.
+
+## User accounts
+In addition to `admin`, you can create up to 8 accounts with their own passwords in the browser under “Users” (*Benutzer*).
+| Role | Rights |
 |---|---|
-| nur ansehen | Zustand und Auslastung sehen |
-| VMs bedienen | zusätzlich VMs starten, herunterfahren und ausschalten, CD wechseln, Bildschirm und Tastatur nutzen, Protokoll lesen |
-| alles verwalten | wie `admin` |
+| view only (*nur ansehen*) | see status and usage |
+| operate VMs (*VMs bedienen*) | also start, shut down and power off VMs, change CDs, use screen and keyboard, read the log |
+| manage everything (*alles verwalten*) | like `admin` |
 
-Ein Konto sieht zuerst alle VMs. Über „VMs“ neben dem Konto oder beim Anlegen beschränkst du es auf ausgewählte VMs:
+An account initially sees all VMs. With “VMs” next to the account or when creating it, you can restrict it to selected VMs:
 
-- Alle anderen VMs sind für das Konto unsichtbar und lassen sich auch nicht über direkte Anfragen erreichen.
-- Neue, geklonte, wiederhergestellte und von einem anderen Host übernommene VMs gibst du bei Bedarf einzeln frei.
-- Das Protokoll des Hosts entfällt, weil es alle VMs nennt. ISO-Abbilder, Netzwerke und die Auslastung des ganzen Hosts bleiben sichtbar.
-- Konten mit der Rolle „alles verwalten“ sehen immer alle VMs.
+- All other VMs are invisible to the account and cannot be reached through direct requests either.
+- New, cloned, restored and migrated VMs are granted individually as needed.
+- The host log is not available because it names all VMs. ISO images, networks and the usage of the whole host remain visible.
+- Accounts with the role “manage everything” always see all VMs.
 
-Der Host prüft Rolle und Freigaben bei jeder Anfrage, Änderungen wirken sofort. Jedes Konto kann sein eigenes Passwort ändern.
-Das Passwort von `admin` lässt sich am Bildschirm des Hosts mit `W` und `P` neu festlegen, dabei werden alle Konten abgemeldet.
+The host checks role and permissions on every request; changes take effect immediately. Every account can change its own password.
+The password of `admin` can be reset on the host's screen with `W` and `P`; this signs out all accounts.
 
-Im Browser zeigt der „Benutzer“-Dialog unter **„Angemeldete Sitzungen“** alle gerade angemeldeten Zugänge – mit Konto, Rolle, Adresse und seit wann. Mit **„Abmelden“** beendest du eine fremde Sitzung sofort; der betroffene Zugang muss sich danach neu anmelden. Die eigene Sitzung beendest du wie gewohnt über „Abmelden“ oben rechts. Diese Übersicht sehen und bedienen nur Konten mit Verwaltungsrechten. So erkennst du, wer gerade Zugriff hat, und sperrst im Zweifel eine Sitzung aus. (Sitzungen laufen ohnehin nach 12 Stunden ab und enden mit einem Neustart des Hosts.)
+In the browser, the “Users” dialog lists everyone currently signed in under **“Active sessions”** (*Angemeldete Sitzungen*), with account, role, address and since when. **“Sign out”** (*Abmelden*) ends another session immediately; that person must then sign in again. You end your own session as usual with “Sign out” at the top right. Only accounts with administrative rights can see and use this list. You can tell who has access at the moment and lock out a session if in doubt. (Sessions expire after 12 hours anyway and end when the host restarts.)
 
-## Zweite Festplatte und zweite Netzwerkkarte
-Beides fügst du im Browser unter „Mehr“ hinzu („Festplatten“ und „Zweite Netzwerkkarte“), am Host mit `Z`. Die VM ist dabei ausgeschaltet.
-- **Zweite Festplatte:** Sie trennt zum Beispiel Daten vom Betriebssystem. In der VM richtest du sie ein wie eine frisch eingebaute, unter Linux heißt sie
-  `/dev/vdb` (virtio) oder `/dev/sdb` (IDE). Das mitgelieferte Linux macht das selbst und zeigt sie unter `/daten`. Hinzufügen und Löschen geht, solange
-  die VM keine Snapshots hat. Beim Löschen geht ihr Inhalt verloren, die erste Festplatte bleibt unverändert.
-- **Zweite Netzwerkkarte:** Sie hat eine eigene MAC-Adresse und ein eigenes Netzwerk. So wird eine VM zum Beispiel zum Router zwischen dem Hausnetz und
-  einem Netzwerk nur für VMs. Das Netzwerk wechselst du auch bei laufender VM.
+## Second disk and second network card
+You add both in the browser under “More” (*Festplatten* and *Zweite Netzwerkkarte*), or on the host with `Z`. The VM must be off.
+- **Second disk:** It separates data from the operating system, for example. In the VM you set it up like a newly installed one; on Linux it is called
+  `/dev/vdb` (virtio) or `/dev/sdb` (IDE). The bundled Linux does this itself and shows it under `/daten`. Adding and deleting works as long as
+  the VM has no snapshots. Deleting it loses its contents; the first disk remains unchanged.
+- **Second network card:** It has its own MAC address and its own network. A VM can thus become a router between the home network and
+  a network for VMs only, for example. You can change its network even while the VM is running.
 
-Klone und Sicherungen enthalten beide Festplatten und beide Karten. Sicherungen von VMs mit Zweitgeräten brauchen zum Wiederherstellen mindestens KernVisor 0.15.
+Clones and backups contain both disks and both cards. Backups of VMs with second devices need at least KernVisor 0.15 to restore.
 
-## Festplatte vergrößern und VMs umbenennen
-Beides findest du im Browser unter „Mehr“ („Festplatten“ und „Umbenennen“) und am Host mit `G` und `U`. Zum Vergrößern ist die VM ausgeschaltet und hat keine Snapshots.
-Liegt hinter der Festplatte schon etwas anderes, zieht sie im Datenspeicher um. Dafür ist kurz Platz für die alte und die neue Festplatte nötig.
-Die alte Festplatte gilt, bis die neue vollständig bereit ist. Fällt vorher der Strom aus, bleibt alles beim Alten und du startest den Vorgang noch einmal.
+## Enlarging disks and renaming VMs
+You will find both in the browser under “More” (*Festplatten* and *Umbenennen*) and on the host with `G` and `U`. To enlarge a disk, the VM must be off and have no snapshots.
+If something else already follows the disk, it moves within the datastore. This temporarily needs space for the old and the new disk.
+The old disk remains valid until the new one is completely ready. If the power fails before that, everything stays as it was and you start the operation again.
 
-Im Betriebssystem der VM vergrößerst du danach noch die Partition und das Dateisystem, unter Linux zum Beispiel mit `growpart` und
-`resize2fs` oder mit GParted.
-Das mitgelieferte Linux macht das beim nächsten Start selbst. Eine VM ohne Festplatte bekommt auf diesem Weg eine. Kleiner machen geht nicht.
+In the VM's operating system you then enlarge the partition and the file system, on Linux for example with `growpart` and
+`resize2fs` or with GParted.
+The bundled Linux does this itself at the next start. A VM without a disk gets one this way. Disks cannot be made smaller.
 
-## Weboberfläche in einem eigenen VLAN
-Der Host und seine Weboberfläche liegen zuerst im Hausnetz. Unter „Netzwerke“ kannst du sie im Browser mit „Ändern“ in ein eigenes VLAN legen und
-eine feste Adresse vergeben. VMs im Hausnetz erreichen den Host dann nicht mehr direkt, und deine VMs laufen beim Umzug weiter.
-Dein Netzwerk-Switch muss das VLAN am Anschluss des Hosts mit Kennzeichnung (tagged) weitergeben.
+## Web interface in its own VLAN
+The host and its web interface are initially in the home network. In the browser, under “Networks”, use “Change” (*Ändern*) to put them in their own VLAN and
+assign a fixed address. VMs in the home network then no longer reach the host directly, and your VMs keep running during the change.
+Your network switch must pass the VLAN tagged on the port of the host.
 
-Damit du dich nicht aussperrst, gelten neue Einstellungen aus dem Browser zuerst nur zur Probe. Melde dich innerhalb von drei Minuten unter der neuen
-Adresse an, dann bleiben sie. Sonst und nach einem Neustart in dieser Zeit gelten wieder die bisherigen. Änderungen direkt am Host mit `W` gelten sofort.
-VMs in einem Netzwerk mit derselben VLAN-Nummer erreichen den Host weiterhin.
+To keep you from locking yourself out, new settings made in the browser apply on trial first. Sign in at the new
+address within three minutes and they stay. Otherwise, and after a restart during this time, the previous ones apply again. Changes made directly on the host with `W` apply immediately.
+VMs in a network with the same VLAN number can still reach the host.
 
-## IPv6 für den Host
-IPv6 ist zuerst ausgeschaltet. Du stellst es im selben Dialog wie das VLAN ein oder am Host mit `W` und `I`. Eine lokale Adresse (fe80) bildet der Host
-immer selbst. Für alle weiteren Adressen hast du die Wahl:
+## IPv6 for the host
+IPv6 is off at first. You turn it on in the same dialog as the VLAN or on the host with `W` and `I`. The host always creates a link-local address (fe80)
+itself. For all other addresses you have the choice:
 
-- **Automatisch vom Router**: eine Adresse für jeden Bereich, den dein Router ankündigt, höchstens drei. Weist der Router auf DHCPv6 hin, fragt der Host dort zusätzlich nach einer Adresse.
-- **Feste Adresse**: Du trägst sie selbst ein, zum Beispiel `fd00::50/64`. Der Host prüft zuerst, ob ein anderes Gerät sie schon benutzt, und zeigt dann einen Hinweis.
-- **Immer über DHCPv6**: Der Host fragt den DHCPv6-Server auch dann, wenn kein Router darauf hinweist, und übernimmt nur dessen Adresse.
+- **Automatically from the router**: one address for each range your router announces, at most three. If the router points to DHCPv6, the host also asks there for an address.
+- **Fixed address**: You enter it yourself, for example `fd00::50/64`. The host first checks whether another device already uses it and then shows a note.
+- **Always via DHCPv6**: The host asks the DHCPv6 server even if no router points to it, and only takes that address.
 
-Im Browser gehört die Adresse in eckige Klammern, zum Beispiel `https://[fd00::50]`. Das Zertifikat nennt nur die IPv4-Adresse, der Fingerabdruck am
-Bildschirm des Hosts gilt für beide Wege.
+In the browser, put the address in square brackets, for example `https://[fd00::50]`. The certificate only names the IPv4 address; the fingerprint on the
+host's screen applies to both.
 
-Auch Verbindungen, die der Host selbst beginnt, nutzen IPv6: der Umzug von VMs, die Namensauflösung und der Zeitabgleich. Router und DNS-Server erfährt er
-aus der Ankündigung des Routers, DNS-Server auch über DHCPv6. Kündigt sich in deinem Netz kein Router an, trägst du ihn bei der festen Adresse ein. Dieser
-Router beantwortet dann auch Fragen nach Namen. Fällt einer von mehreren angekündigten Routern aus, nimmt der Host einen anderen.
-Änderungen aus dem Browser gelten auch hier zuerst nur zur Probe.
+Connections the host opens itself also use IPv6: moving VMs, name resolution and time synchronization. It learns routers and DNS servers
+from the router announcement, and DNS servers also via DHCPv6. If no router announces itself in your network, enter one with the fixed address. That
+router then also answers name queries. If one of several announced routers fails, the host uses another.
+Changes made in the browser apply on trial first here too.
 
-Öffentliche IPv6-Adressen sind grundsätzlich aus dem Internet erreichbar. Lass Zugriffe von außen im Router gesperrt. Bei Heimroutern ist das üblich.
-Deine VMs nutzen IPv6 unabhängig von dieser Einstellung.
+Public IPv6 addresses can in principle be reached from the internet. Keep access from outside blocked in the router. This is usual for home routers.
+Your VMs use IPv6 independently of this setting.
 
-## Datenspeicher auf zwei Datenträgern (Spiegel)
-Mit einem zweiten Datenträger im Host hält KernVisor auf Wunsch eine vollständige, laufend aktuelle Kopie: von allen VMs, Snapshots und ISOs, von den Einstellungen und vom System selbst. **Fällt einer der beiden Datenträger aus, laufen deine VMs weiter.** Auch starten kann der Host dann allein vom übrigen.
+## Datastore on two disks (mirror)
+With a second disk in the host, KernVisor can keep a complete, continuously updated copy: of all VMs, snapshots and ISOs, of the settings and of the system itself. **If one of the two disks fails, your VMs keep running.** The host can then also start from the remaining one alone.
 
-**Einrichten:** Öffne den „Überblick“. Unter „Datenträger des Hosts“ steht bei jedem freien Datenträger „Als Spiegel nutzen“. **Alle Daten auf diesem Datenträger werden dabei gelöscht.** Das Füllen läuft im Hintergrund, die VMs arbeiten weiter, der Fortschritt steht in derselben Zeile. Erst wenn dort „auf demselben Stand“ steht, schützt der Spiegel.
+**Setting it up:** Open the “Overview”. Under “Disks of the host” (*Datenträger des Hosts*), each free disk offers “Use as mirror” (*Als Spiegel nutzen*). **This erases all data on that disk.** Filling runs in the background, the VMs keep working, and the progress is shown in the same row. The mirror only protects you once it says “in sync” (*auf demselben Stand*).
 
-**Passende Datenträger:** Der zweite muss mindestens so groß sein wie der erste und dieselbe Blockgröße haben (512 oder 4096 Byte). SATA und NVMe lassen sich mischen, das Tempo beim Schreiben bestimmt dann der langsamere.
+**Suitable disks:** The second must be at least as large as the first and have the same block size (512 or 4096 bytes). SATA and NVMe can be mixed; the slower one then determines the write speed.
 
-**Wenn ein Datenträger ausfällt:** Ein Alarm nennt ihn. Schalte den Host bei Gelegenheit aus, tausche den Datenträger und wähle beim neuen wieder „Als Spiegel nutzen“. Findet der Rechner danach kein System, startet er noch vom neuen, leeren Datenträger. Wähle dann im BIOS oder UEFI den anderen als Startmedium.
-Kommt ein ausgefallener Datenträger später wieder zum Vorschein, benutzt der Host seinen veralteten Inhalt nicht. Du kannst ihn neu als Spiegel einrichten oder ohne Spiegel weiterarbeiten.
+**If a disk fails:** An alarm names it. Shut the host down when convenient, replace the disk and choose “Use as mirror” for the new one again. If the computer then finds no system, it is still booting from the new, empty disk. In that case choose the other one as the boot device in the BIOS or UEFI.
+If a failed disk reappears later, the host does not use its outdated contents. You can set it up again as a mirror or carry on without one.
 
-Gut zu wissen:
-- Kann ein Datenträger einzelne Stellen nicht mehr lesen, holt der Host sie vom anderen und schreibt sie neu.
-- Nach einem Stromausfall vergleicht der Host beide Datenträger im Hintergrund und gleicht Unterschiede aus. War der Host vorher etwa 20 Sekunden in Ruhe, entfällt das.
-- Eine Aktualisierung vom Installationsmedium versorgt beide Datenträger. Lass dafür beide angeschlossen.
-- „Spiegel entfernen“ löscht die Kopie auf dem zweiten Datenträger, der Datenspeicher selbst bleibt.
-- **Ein Spiegel ersetzt keine Sicherung.** Was in einer VM gelöscht oder beschädigt wird, ist sofort auf beiden Datenträgern weg. Sichere wichtige VMs zusätzlich auf ein anderes Gerät.
+Good to know:
+- If a disk can no longer read individual places, the host fetches them from the other one and rewrites them.
+- After a power failure the host compares both disks in the background and evens out differences. If the host had been idle for about 20 seconds before, this is not needed.
+- An update from the installation medium covers both disks. Leave both connected for this.
+- “Remove mirror” (*Spiegel entfernen*) deletes the copy on the second disk; the datastore itself remains.
+- **A mirror does not replace a backup.** Whatever is deleted or damaged in a VM is immediately gone on both disks. Also back up important VMs to another device.
 
-## Uhr des Hosts
-Im Browser stellst du bei „Netzwerke“ unter „Uhr des Hosts“ die Zeitzone ein. Sommer- und Winterzeit wechseln danach von selbst, mit den Regeln der EU oder
-der USA. Auf Wunsch gleicht der Host seine Uhr über das Netzwerk ab (NTP), vorgeschlagen ist ein öffentlicher Zeitserver der Physikalisch-Technischen
-Bundesanstalt. Ein Gerät in deinem Netzwerk geht auch, viele Router bieten das an. Der Abgleich ist ausgeschaltet, bis du ihn einschaltest.
+## Host clock
+In the browser, set the time zone under “Networks” in “Host clock” (*Uhr des Hosts*). Daylight saving time then changes automatically, following the rules of the EU or
+the USA. If you wish, the host synchronizes its clock over the network (NTP); a public time server of the Physikalisch-Technische
+Bundesanstalt, Germany's national metrology institute, is suggested. A device in your own network works too; many routers offer this. Synchronization is off until you turn it on.
 
-Der Host stellt dabei auch die Uhr des Rechners, und zwar auf Weltzeit (UTC). Deine VMs lesen dieselbe Uhr: Linux rechnet richtig damit, bei anderen
-Systemen stellst du in der VM ein, dass die Uhr des Rechners auf Weltzeit läuft. Wird der Name des Zeitservers verwendet, fragt der Host den DNS-Server aus
-DHCP oder bei fester Adresse den Router. Bekommt er so keine Antwort, versucht er es über IPv6. Der Abgleich ist wie bei NTP üblich nicht verschlüsselt.
+The host also sets the computer's clock, to universal time (UTC). Your VMs read the same clock: Linux handles this correctly; on other
+systems, configure inside the VM that the hardware clock runs on universal time. If the time server is given by name, the host asks the DNS server from
+DHCP or, with a fixed address, the router. If it gets no answer, it tries IPv6. As usual with NTP, synchronization is not encrypted.
 
-Nach dieser Uhr richtet sich auch das Systemprotokoll: Jede Zeile beginnt mit Datum und Uhrzeit in deiner eingestellten Zeitzone, zum Beispiel `[28.12.2026 14:05:31]`. So siehst du im Browser unter „Protokoll" und am Host unter `L` sofort, wann eine VM gestartet ist, wer sich angemeldet hat oder wann ein Hinweis aufkam. Bevor die Uhr steht, zählt die Zeit des Rechners ab Werk.
+The system log follows this clock as well: each line starts with date and time in your time zone, for example `[28.12.2026 14:05:31]`. In the browser under “Log” (*Protokoll*) and on the host under `L`, you can see at once when a VM started, who signed in or when a message came up. Until the clock is set, the computer's factory time counts.
 
-Im Browser unter „Protokoll" lädst du das ganze Protokoll mit „Herunterladen" als Textdatei herunter, etwa um es aufzubewahren oder weiterzugeben. Mit „Leeren" setzt du es zurück; dieser Knopf steht nur Konten mit Verwaltungsrechten offen, und das Leeren selbst wird als nächster Eintrag wieder festgehalten.
+In the browser under “Log” you can download the entire log as a text file with “Download” (*Herunterladen*), for example to keep it or pass it on. “Clear” (*Leeren*) resets it; this button is only available to accounts with administrative rights, and the clearing itself is recorded as the next entry.
 
-**Protokoll an einen Server senden:** Unter „Netzwerke" stellst du bei „Protokoll an Server senden" eine Server-Adresse ein. Der Host schickt dann jede neue Protokollzeile sofort als Syslog-Nachricht (nach RFC 3164) über UDP an diesen Server, üblicherweise an Port 514. So sammelst du die Protokolle mehrerer Hosts an einer Stelle, zum Beispiel auf einem rsyslog- oder syslog-ng-Server, und behältst sie auch dann, wenn ein Host neu startet. Gib die IP-Adresse des Servers an (IPv4 oder IPv6); die Einstellung steht nur Konten mit Verwaltungsrechten offen. Syslog über UDP ist wie üblich nicht verschlüsselt, nutze es daher im eigenen Netzwerk.
+**Sending the log to a server:** Under “Networks”, in “Send log to server” (*Protokoll an Server senden*), enter a server address. The host then sends every new log line immediately to this server as a syslog message (RFC 3164) over UDP, usually to port 514. You can thus collect the logs of several hosts in one place, for example on an rsyslog or syslog-ng server, and keep them even if a host restarts. Enter the IP address of the server (IPv4 or IPv6); the setting is only available to accounts with administrative rights. As usual, syslog over UDP is not encrypted, so use it within your own network.
 
-## Alarme
-Der Host beobachtet sich laufend selbst und zeigt in der Weboberfläche oben über den VMs ein Band mit **Alarmen**, sobald etwas Aufmerksamkeit braucht. Zurzeit meldet er:
-- **Datenspeicher wird knapp** – unter 15 % frei als Warnung, unter 5 % als kritischer Hinweis, jeweils mit der noch freien Größe.
-- **Wartungsmodus ist eingeschaltet** – ein ruhiger Hinweis, damit nicht übersehen wird, dass der Host gerade keine VMs startet.
-- **Eine VM meldet einen Fehler** – mit Name und Grund der betroffenen VM.
-- **Ein Snapshot ist nicht entstanden** – wenn der letzte Snapshot einer VM fehlgeschlagen ist.
-- **Eine Sicherung auf das Netzlaufwerk ist nicht gelungen** – mit dem Grund, bis die nächste gelingt.
-- **Eine Netzwerkkarte hat ihre Verbindung verloren** – mit dem Hinweis, über welche Karte das Netzwerk weiterläuft. Hast du das Kabel absichtlich gezogen, verschwindet der Alarm mit dem nächsten Neustart des Hosts.
-- **Der Datenspeicher ist nicht mehr gespiegelt** – mit dem Namen des Datenträgers, der ausgefallen ist oder fehlt.
-- **Ein Datenträger des Hosts braucht Aufmerksamkeit** – wenn er selbst einen Ausfall erwartet, Stellen nicht mehr lesen kann, fast abgenutzt oder sehr warm ist.
+## Alarms
+The host constantly monitors itself and shows a band of **alarms** above the VMs in the web interface as soon as something needs attention. It currently reports:
+- **The datastore is running low**: below 15 % free as a warning, below 5 % as critical, each with the remaining free space.
+- **Maintenance mode is on**: a quiet reminder that the host is not starting any VMs at the moment.
+- **A VM reports an error**: with the name of the VM and the reason.
+- **A snapshot was not created**: if the last snapshot of a VM failed.
+- **A backup to the network storage did not succeed**: with the reason, until the next one succeeds.
+- **A network card has lost its link**: noting which card carries the network now. If you unplugged the cable on purpose, the alarm disappears at the host's next restart.
+- **The datastore is no longer mirrored**: with the name of the disk that has failed or is missing.
+- **A disk of the host needs attention**: if it expects to fail itself, can no longer read some places, is nearly worn out or is very warm.
 
-Jeder Alarm nimmt sich von selbst wieder zurück, sobald sein Grund wegfällt – etwa wenn wieder Platz frei ist oder der Wartungsmodus endet. Auslösen und Entwarnung schreibt der Host zusätzlich ins Protokoll, sodass sie auch bei einem an einen Server gesendeten Protokoll ankommen. Jedes Konto sieht die Alarme der VMs, die ihm freigegeben sind; Alarme zum ganzen Host sieht jeder.
+Every alarm clears itself as soon as its cause is gone, for example when space is free again or maintenance mode ends. The host also records alarms and all-clears in the log, so they arrive in a log sent to a server too. Every account sees the alarms of the VMs it has access to; alarms about the whole host are visible to everyone.
 
-## Host-Einstellungen sichern
-Unter „Netzwerke" sicherst du mit „Sichern" die Einstellungen des Hosts als Datei. Dein Browser lädt eine übersichtliche Textdatei im JSON-Format herunter (`kernvisor-einstellungen-JJJJ-MM-TT.json`). Darin stehen die Bezeichnung des Hosts, die Netzwerk- und IPv6-Einstellungen, die Zeiteinstellungen samt Zeitserver, die angelegten virtuellen Netzwerke und die Benutzerkonten mit ihren Rollen. So hast du deine Einrichtung schwarz auf weiß und kannst sie nach einer Neuinstallation bequem wieder eintragen oder bei Bedarf nachschlagen.
+## Backing up the host settings
+Under “Networks”, use “Back up” (*Sichern*) to save the host's settings as a file. Your browser downloads a clear text file in JSON format (`kernvisor-einstellungen-JJJJ-MM-TT.json`, named after the date). It contains the name of the host, the network and IPv6 settings, the time settings including the time server, the virtual networks and the user accounts with their roles. You thus have your setup in writing and can easily enter it again after a reinstallation or look it up when needed.
 
-Die Datei enthält bewusst keine Passwörter und keine Schlüssel, damit du sie gefahrlos aufbewahren kannst. Die Sicherung steht nur Konten mit Verwaltungsrechten offen.
+The file deliberately contains no passwords and no keys, so you can keep it without risk. Only accounts with administrative rights can create the backup.
 
-**Wiederherstellen:** Mit „Wiederherstellen" wählst du eine solche Datei wieder aus und übernimmst sie – praktisch nach einer Neuinstallation. Der Host liest daraus die **Bezeichnung**, die **Zeit-Einstellungen** samt Zeitserver und die **virtuellen Netzwerke** (jeweils mit VLAN und Adressvergabe) ein; ein Netzwerk, das es unter demselben Namen schon gibt, wird dabei übersprungen. Bewusst nicht übernommen werden die **Netzwerk-Adresse des Hosts** und die **Konten**: Die Host-Adresse stellst du im Anschluss gezielt selbst ein, damit du dich nicht versehentlich aussperrst, und die Konten brauchen ohnehin neue Passwörter, die nicht in der Sicherung stehen. So trägst du das Meiste nach einer Neuinstallation mit einem Klick wieder ein, statt alles von Hand einzugeben. Auch das Wiederherstellen steht nur Konten mit Verwaltungsrechten offen.
+**Restoring:** With “Restore” (*Wiederherstellen*) you select such a file and apply it, which is handy after a reinstallation. The host reads the **name**, the **time settings** including the time server and the **virtual networks** (each with VLAN and address assignment) from it; a network that already exists under the same name is skipped. The **network address of the host** and the **accounts** are deliberately not applied: you set the host address yourself afterwards so that you do not lock yourself out by accident, and the accounts need new passwords anyway, which are not in the backup. Most settings are thus back with one click after a reinstallation instead of being entered by hand. Restoring is also only available to accounts with administrative rights.
 
-## Wartungsmodus
-Unter „Netzwerke" schaltest du den **Wartungsmodus** ein, bevor du den Host wartest oder herunterfährst. Solange er an ist, startet der Host keine VMs mehr: weder über die Weboberfläche oder den Host-Bildschirm noch beim Hochfahren (der Autostart ist dann pausiert). Bereits laufende VMs laufen ungestört weiter – du kannst sie in Ruhe herunterfahren oder anhalten. In der Weboberfläche steht oben neben dem Namen deutlich „⚙ Wartungsmodus", damit der Zustand nicht übersehen wird.
+## Maintenance mode
+Under “Networks” you turn on **maintenance mode** (*Wartungsmodus*) before servicing or shutting down the host. While it is on, the host does not start any VMs: neither from the web interface or the host's screen nor at boot (autostart is paused). VMs that are already running continue undisturbed; you can shut them down or suspend them at your leisure. The web interface clearly shows “⚙ Wartungsmodus” next to the name so that this state is not overlooked.
 
-Ist der Wartungsmodus an und laufen noch VMs, erscheint die Schaltfläche **„Laufende VMs anhalten"**. Sie hält alle laufenden VMs auf einmal an und sichert dabei ihren Zustand – praktisch, bevor du den Host herunterfährst oder wartest. Mit „Fortsetzen" laufen die VMs später an genau derselben Stelle weiter; das machst du bewusst von Hand, damit beim Eingriff nichts von selbst wieder anläuft.
+If maintenance mode is on and VMs are still running, the button **“Suspend running VMs”** (*Laufende VMs anhalten*) appears. It suspends all running VMs at once and saves their state, which is handy before you shut down or service the host. With “Resume” (*Fortsetzen*) the VMs later continue at exactly the same point; you do this by hand so that nothing starts on its own while you work.
 
-Sobald du den Wartungsmodus wieder beendest, holt der Autostart die VMs nach, die mit dem Host hochfahren sollen. So bereitest du einen Host gefahrlos auf einen Neustart oder einen Eingriff vor, ohne dass VMs im falschen Moment anlaufen. Die Einstellung steht nur Konten mit Verwaltungsrechten offen.
+As soon as you end maintenance mode, autostart catches up with the VMs that should start with the host. You can thus safely prepare a host for a restart or servicing without VMs starting at the wrong moment. The setting is only available to accounts with administrative rights.
 
-## Mit dem Host starten – Reihenfolge und Wartezeit
-Unter „Mehr" (am Host mit `A`) stellst du ein, dass eine VM beim Start des Hosts von selbst mit hochfährt. Dazu kannst du je VM festlegen:
+## Starting with the host: order and delay
+Under “More” (on the host with `A`) you set a VM to start automatically with the host. You can also define for each VM:
 
-- **Start-Reihenfolge:** eine Zahl von 1 aufwärts. VMs mit kleinerer Zahl starten zuerst. VMs ohne Zahl (0) starten zuletzt, in der Reihenfolge, in der sie angelegt wurden. So kommt zum Beispiel ein Datenbank-Server vor den Anwendungen hoch, die ihn brauchen.
-- **Wartezeit danach:** wie viele Sekunden der Host nach dieser VM wartet, bevor er die nächste startet (bis 600). So bekommt eine VM Zeit, ihre Dienste bereitzustellen, ehe die nächste anläuft. Während der Wartezeit läuft die bereits gestartete VM ganz normal weiter.
+- **Start order** (*Start-Reihenfolge*)**:** a number from 1 upwards. VMs with a smaller number start first. VMs without a number (0) start last, in the order in which they were created. A database server can thus come up before the applications that need it.
+- **Delay afterwards** (*Wartezeit danach*)**:** how many seconds the host waits after this VM before starting the next (up to 600). This gives a VM time to provide its services before the next one starts. The VM that has already started keeps running normally during the delay.
 
-Angehaltene VMs, die mit dem Host weiterlaufen sollen, reihen sich mit ein. Ohne Wartezeit und ohne Reihenfolge starten alle zügig nacheinander wie bisher.
+Suspended VMs that are to continue with the host join the queue. Without a delay and without an order, all of them start quickly one after another.
 
-## VMs anhalten und fortsetzen
-„Anhalten“ schreibt Arbeitsspeicher, Prozessoren und Geräte einer laufenden VM in den Datenspeicher und beendet sie. „Fortsetzen“ lädt alles zurück, und
-die VM arbeitet an genau derselben Stelle weiter. Im Browser stehen beide Knöpfe bei der VM, am Bildschirm des Hosts sind es `X` und `F` sowie `S`.
-Eine angehaltene VM belegt keinen Arbeitsspeicher und übersteht das Ausschalten des Hosts, auch einen Stromausfall.
+## Suspending and resuming VMs
+“Suspend” (*Anhalten*) writes the memory, processors and devices of a running VM to the datastore and stops it. “Resume” (*Fortsetzen*) loads everything back, and
+the VM continues at exactly the same point. In the browser both buttons are next to the VM; on the host's screen use `X` and `F`, and `S`.
+A suspended VM uses no memory and survives the host being switched off, even a power failure.
 
-- Beim Herunterfahren oder Neustarten des Hosts kannst du wählen, ob laufende VMs heruntergefahren oder angehalten werden. Angehaltene VMs laufen
-  nach dem nächsten Start des Hosts von selbst weiter.
-- Der Zustand braucht im Datenspeicher zeitweise so viel freien Platz wie die VM Arbeitsspeicher hat.
-- Solange eine VM angehalten ist, bleiben Festplatten, Snapshots, Prozessoren und Arbeitsspeicher unverändert. „Zustand verwerfen“ gibt sie wieder frei.
-  Das wirkt für die VM wie ein Stromausfall: Nicht gespeicherte Daten in ihrem Arbeitsspeicher gehen verloren.
-- Fortsetzen gelingt nur mit demselben Prozessor und derselben KernVisor-Version. Fahre VMs deshalb vor einer Aktualisierung herunter.
-- Bestehende Netzwerkverbindungen können nach längerer Pause abbrechen. Das mitgelieferte Linux stellt seine Uhr selbst nach, bei anderen Systemen geht
-  sie nach, bis der Zeitabgleich über das Netzwerk greift.
+- When shutting down or restarting the host, you can choose whether running VMs are shut down or suspended. Suspended VMs continue
+  automatically after the host's next start.
+- The state temporarily needs as much free space in the datastore as the VM has memory.
+- While a VM is suspended, its disks, snapshots, processors and memory cannot be changed. “Discard state” (*Zustand verwerfen*) releases them again.
+  For the VM this is like a power failure: unsaved data in its memory is lost.
+- Resuming only works with the same processor and the same KernVisor version. Shut VMs down before an update.
+- Existing network connections may drop after a longer pause. The bundled Linux corrects its clock itself; on other systems
+  it is slow until time synchronization over the network takes effect.
 
-## VMs sichern und wiederherstellen
-Im Browser speichert „Mehr“ und dann „Sichern“ eine VM als Datei mit der Endung `.kvsicherung`, auf Wunsch gleich auf ein Netzlaufwerk (siehe unten). Leere Bereiche der Festplatte werden
-ausgelassen. Enthalten sind die Festplatten, Arbeitsspeichergröße, Prozessoren, Geräteart, UEFI-Einstellungen und der Inhalt des TPM, nicht aber Snapshots und eingelegte ISOs.
-Bewahre die Datei auf einem anderen Gerät auf.
+## Backing up and restoring VMs
+In the browser, “More” and then “Back up” (*Sichern*) saves a VM as a file ending in `.kvsicherung`, or directly to network storage if you wish (see below). Empty areas of the disk are
+left out. The file contains the disks, memory size, processors, device type, UEFI settings and the contents of the TPM, but not snapshots and inserted ISOs.
+Keep the file on another device.
 
-**Die VM darf dabei weiterlaufen.** Die Sicherung zeigt ihre Festplatten genau in dem Augenblick, in dem sie begonnen hat. Ändert die VM währenddessen etwas, legt der Host den alten
-Inhalt so lange im freien Teil des Datenspeichers ab (bis zu 16 GB). Reicht der Platz dafür nicht, endet die Sicherung mit einer Meldung, und die VM läuft ungestört weiter.
-Eine so entstandene Kopie startet wie nach einem Stromausfall: Heutige Dateisysteme und Datenbanken sind darauf vorbereitet. Am saubersten ist die Sicherung einer heruntergefahrenen VM.
-Ein- und Ausschalten sowie Anhalten gehen während der Sicherung, Löschen, Vergrößern und Zurücksetzen warten bis zu ihrem Ende.
+**The VM may keep running.** The backup shows its disks exactly as they were at the moment it began. If the VM changes something in the meantime, the host keeps the old
+contents in the free part of the datastore for that time (up to 16 GB). If there is not enough space, the backup ends with a message and the VM continues undisturbed.
+A copy made this way starts as if after a power failure: modern file systems and databases are prepared for that. The cleanest backup is that of a VM that has been shut down.
+Powering on and off and suspending work during the backup; deleting, enlarging and reverting wait until it is finished.
 
-„Aus Datei“ legt daraus eine neue VM an, auch auf einem anderen Host mit KernVisor. Sie bekommt eigene MAC-Adressen und hängt zuerst mit
-allen Karten im Hausnetz. Vorhandene VMs bleiben unverändert. Prüfsummen erkennen beschädigte und unvollständige Dateien, dann entsteht keine VM.
-**Die Datei ist nicht verschlüsselt** und enthält alles, was auf den Festplatten der VM steht. VMs mit mehr als 2 TB Festplatte lassen sich noch nicht sichern.
+“From file” (*Aus Datei*) creates a new VM from it, also on another host with KernVisor. It gets its own MAC addresses and is first connected with
+all cards to the home network. Existing VMs remain unchanged. Checksums detect damaged and incomplete files; in that case no VM is created.
+**The file is not encrypted** and contains everything on the VM's disks. VMs with more than 2 TB of disk cannot be backed up yet.
 
-## Automatisch auf ein Netzlaufwerk (NAS) sichern
-Der Host sichert VMs selbstständig auf ein Netzlaufwerk, von Hand oder nach Zeitplan. Ein offener Browser ist dafür nicht nötig.
-1. Schalte auf dem Netzlaufwerk den **NFS-Dienst** ein (Version 3, über TCP) und gib einen Ordner für die Adresse des Hosts zum Lesen und Schreiben frei. Geräte von Synology, QNAP
-   oder TrueNAS bieten das ebenso an wie jeder Linux-Rechner.
-2. Unter „Netzwerke“ bei „Sicherungen auf ein Netzlaufwerk“ trägst du die IPv4-Adresse und den vollständigen Pfad der Freigabe ein, zum Beispiel `/volume1/sicherungen`. „Speichern und prüfen“ legt dort
-   kurz eine Datei an und nennt den freien Platz. Die Nummern für Benutzer und Gruppe brauchst du nur, wenn auf dem Netzlaufwerk ein bestimmter Benutzer schreiben soll.
-3. „Mehr“, „Sichern“ schreibt die VM jetzt auf das Netzlaufwerk. Dort steht auch der **Zeitplan**: Wochentage, Uhrzeit und wie viele Sicherungen erhalten bleiben (1 bis 30).
+## Automatic backups to network storage (NAS)
+The host backs up VMs to network storage on its own, on demand or on a schedule. No open browser is needed.
+1. Turn on the **NFS service** on the network storage (version 3, over TCP) and share a folder for reading and writing with the host's address. Devices from Synology, QNAP
+   or TrueNAS offer this, as does any Linux computer.
+2. Under “Networks”, in “Backups to network storage” (*Sicherungen auf ein Netzlaufwerk*), enter the IPv4 address and the full path of the share, for example `/volume1/sicherungen`. “Save and check” (*Speichern und prüfen*) briefly
+   creates a file there and reports the free space. You only need the user and group numbers if a particular user is to write on the network storage.
+3. “More”, “Back up” writes the VM to the network storage now. The **schedule** is there too: weekdays, time and how many backups to keep (1 to 30).
 
-- Eine Datei bekommt ihren endgültigen Namen erst, wenn das Netzlaufwerk bestätigt hat, dass alles gespeichert ist. Erst danach verschwindet die älteste. Dateien mit der Endung `.teil` sind unfertig.
-- Reißt die Verbindung ab, wartet der Host bis zu drei Minuten und macht an derselben Stelle weiter. Startet das Netzlaufwerk mittendrin neu, beginnt die Sicherung lieber von vorn.
-  Nach einem Fehlschlag versucht der Host es noch zweimal im Abstand von zehn Minuten. Ein Alarm nennt den Grund, bis wieder eine Sicherung gelingt.
-- Mehrere VMs kommen nacheinander an die Reihe. War der Host zur geplanten Zeit aus, holt er die Sicherungen nach.
-- Der Zeitplan löscht nur Dateien, die er selbst für diese VM auf diesem Host angelegt hat. Was du von Hand sicherst, bleibt. Der Dateiname enthält VM, Host und Zeitpunkt. Nach dem Umbenennen
-  der VM oder des Hosts zählt die Aufbewahrung von vorn, ältere Dateien löschst du dann selbst.
-- **Zurückholen:** „Sicherungen“ zeigt alles, was im Ordner liegt (bis zu 512 Dateien), auch von anderen KernVisor-Hosts. „Wiederherstellen“ legt daraus eine neue VM an. So kommen deine VMs auch auf
-  einen frisch installierten Host zurück, sobald das Netzlaufwerk dort eingetragen ist.
-- NFS überträgt **unverschlüsselt**, und auch die Dateien sind es. Nutze ein Netz, dem du vertraust, und beschränke die Freigabe auf die Adresse des Hosts.
-- Jede Sicherung ist vollständig. Sie braucht so viel Platz, wie auf den Festplatten der VM belegt ist. Klone und umgezogene VMs beginnen ohne Zeitplan.
+- A file only gets its final name once the network storage has confirmed that everything is saved. Only then does the oldest one go. Files ending in `.teil` are unfinished.
+- If the connection breaks, the host waits up to three minutes and continues at the same point. If the network storage restarts in the middle, the backup starts over to be safe.
+  After a failure, the host tries twice more at ten-minute intervals. An alarm states the reason until a backup succeeds again.
+- Several VMs take turns. If the host was off at the scheduled time, it makes up for the backups.
+- The schedule only deletes files that it created itself for this VM on this host. What you back up by hand stays. The file name contains the VM, host and time. After renaming
+  the VM or the host, retention starts afresh; you then delete older files yourself.
+- **Getting VMs back:** “Backups” (*Sicherungen*) shows everything in the folder (up to 512 files), including from other KernVisor hosts. “Restore” (*Wiederherstellen*) creates a new VM from it. Your VMs can thus also return to
+  a freshly installed host as soon as the network storage is entered there.
+- NFS transfers data **unencrypted**, and the files are unencrypted too. Use a network you trust and restrict the share to the host's address.
+- Every backup is a full one. It needs as much space as is used on the VM's disks. Clones and migrated VMs start without a schedule.
 
-## VMs mit VMware und VirtualBox austauschen
-**Ausgeben:** „Mehr“, „Sichern“ und dann das Format „OVA für VMware und VirtualBox“. Der Host liest die Festplatten zuerst einmal durch, den Fortschritt zeigt die
-Liste der VMs. Danach beginnt der Download von selbst, lass die Seite so lange offen. Wird die Datei nicht innerhalb von zwei Minuten abgeholt, endet der Export und
-die VM ist wieder frei. „Export beenden“ geht jederzeit. Die Datei enthält die Beschreibung (OVF 1.x, virtuelle Hardware Version 13), SHA-256-Prüfsummen und die
-gepackten Festplatten (VMDK, streamOptimized).
+## Exchanging VMs with VMware and VirtualBox
+**Exporting:** “More”, “Back up” and then the format “OVA for VMware and VirtualBox” (*OVA für VMware und VirtualBox*). The host first reads through the disks once; the
+list of VMs shows the progress. The download then starts by itself, so leave the page open until then. If the file is not fetched within two minutes, the export ends and
+the VM is free again. “End export” (*Export beenden*) works at any time. The file contains the description (OVF 1.x, virtual hardware version 13), SHA-256 checksums and the
+compressed disks (VMDK, streamOptimized).
 
-**Einlesen:** „Aus Datei“ nimmt neben eigenen Sicherungen auch diese Dateien an:
-- eine `.ova`-Datei,
-- eine `.ovf`-Datei zusammen mit allen zugehörigen `.vmdk`-Dateien, so wie ESXi eine VM exportiert. Wähle dazu alle Dateien auf einmal aus.
-- eine einzelne `.vmdk`-Datei im Format streamOptimized. Arbeitsspeicher, Prozessoren und Startart gibst du dann selbst an.
+**Importing:** Besides KernVisor's own backups, “From file” (*Aus Datei*) also accepts these files:
+- an `.ova` file,
+- an `.ovf` file together with all its `.vmdk` files, as ESXi exports a VM. Select all files at once.
+- a single `.vmdk` file in streamOptimized format. You then enter memory, processors and boot type yourself.
 
-Name, Arbeitsspeicher, Prozessoren, Startart (BIOS oder UEFI) und bis zu zwei Festplatten und Netzwerkkarten kommen aus der Beschreibung. Stehen Prüfsummen in der
-Datei, vergleicht der Host sie. Passt etwas nicht, entsteht keine VM.
+Name, memory, processors, boot type (BIOS or UEFI) and up to two disks and network cards are taken from the description. If the
+file contains checksums, the host compares them. If something does not match, no VM is created.
 
-Gut zu wissen:
-- **Geräte ändern sich.** VMware kennt kein virtio, darum hängen die Festplatten dort an einem SATA- oder IDE-Anschluss. Umgekehrt bekommen VMs mit SCSI oder NVMe in KernVisor SATA,
-  auf Wunsch auch virtio. Aktuelle Linux-Systeme kommen damit zurecht. Die Netzwerkkarte heißt im Gastsystem danach oft anders, dann passt du dort die Netzwerkeinstellungen an.
-- **Nicht enthalten** sind Snapshots, eingelegte ISOs, UEFI-Einstellungen, Secure Boot und der Inhalt des TPM. Schalte Verschlüsselungen, die am TPM hängen (zum Beispiel BitLocker), vorher aus.
-- Das mitgelieferte Linux läuft nur in KernVisor und lässt sich nicht als OVA ausgeben.
-- Die VMware Tools haben in KernVisor keine Aufgabe und können entfernt werden.
-- Geprüft ist der Austausch mit `qemu-img`, mit nachgebildeten Dateien von ESXi und VirtualBox und mit einem Ubuntu, das in QEMU mit SATA und Intel-Netzwerkkarte startet. Mit einem echten
-  ESXi ist er noch nicht getestet.
+Good to know:
+- **Devices change.** VMware does not know virtio, so the disks are attached to a SATA or IDE port there. Conversely, VMs with SCSI or NVMe get SATA in KernVisor,
+  or virtio if you wish. Current Linux systems cope with this. The network card often has a different name in the guest afterwards; adjust the network settings there.
+- **Not included** are snapshots, inserted ISOs, UEFI settings, Secure Boot and the contents of the TPM. Turn off encryption that depends on the TPM (such as BitLocker) beforehand.
+- The bundled Linux only runs in KernVisor and cannot be exported as an OVA.
+- VMware Tools have no function in KernVisor and can be removed.
+- The exchange has been tested with `qemu-img`, with recreated files of ESXi and VirtualBox, and with an Ubuntu that boots in QEMU with SATA and an Intel network card. It has not yet been tested with a real
+  ESXi.
 
-## VMs von einem anderen Host übernehmen
-Hast du zwei Rechner mit KernVisor im Netzwerk, holt sich der eine eine VM direkt vom anderen. Im Browser des neuen Hosts klickst du auf „Von anderem Host“:
-1. Die IPv4- oder IPv6-Adresse des anderen Hosts eingeben und den angezeigten Fingerabdruck mit dessen Bildschirm (Taste `W`) vergleichen.
-2. Mit einem Konto des anderen Hosts anmelden, das alles verwalten darf. Das Passwort wird nicht gespeichert.
-3. Bei einer VM „Umziehen“ oder „Kopieren“ wählen.
+## Taking over VMs from another host
+If you have two computers with KernVisor on the network, one fetches a VM directly from the other. In the browser of the new host, click “From another host” (*Von anderem Host*):
+1. Enter the IPv4 or IPv6 address of the other host and compare the fingerprint shown with that host's screen (key `W`).
+2. Sign in with an account of the other host that may manage everything. The password is not stored.
+3. Choose “Move” (*Umziehen*) or “Copy” (*Kopieren*) for a VM.
 
-- **Umziehen im laufenden Betrieb:** Haben beide Rechner den gleichen Prozessor und dieselbe KernVisor-Version, läuft die VM weiter, während Festplatte und
-  Arbeitsspeicher übertragen werden. Was sich dabei ändert, folgt in immer kürzeren Runden. Für die letzte macht die VM eine kurze Pause und rechnet dann auf dem neuen
-  Host an derselben Stelle weiter, mit allen offenen Programmen. Schreibt sie ständig sehr viel, dauert die Pause länger. Bricht der Umzug ab, läuft sie auf dem
-  alten Host weiter, spätestens nach einer Minute. Der neue Host braucht genug freien Arbeitsspeicher. Auch eine angehaltene VM kann umziehen.
-  Nutze das nur zwischen eigenen Hosts, denn der neue Host verlässt sich auf den Zustand, den der alte ihm schickt.
-- Sind die Prozessoren verschieden, fährt die VM zuerst herunter und startet nach dem Umziehen auf dem neuen Host. Beim Kopieren startet danach das Original wieder.
-- Beim **Umziehen** behält die VM MAC-Adressen, Priorität, Rechenzeitgrenze und Autostart. Das Original wird erst gelöscht, wenn auf dem neuen Host alles sicher
-  gespeichert ist und niemand das Original inzwischen gestartet hat. Bei einem Stromausfall oder Abbruch bleibt es erhalten.
-- Beim **Kopieren** bekommt die Kopie eigene MAC-Adressen.
-- Snapshots, eingelegte ISOs und Zeitpläne ziehen nicht mit um. Die VM hängt zuerst im Hausnetz. Eine eingelegte CD ist danach ausgeworfen.
-- Die Übertragung ist verschlüsselt, auch die Festplatteninhalte. Es läuft immer eine Übernahme zur Zeit, das Fenster im Browser darfst du schließen.
+- **Live migration:** If both computers have the same processor and the same KernVisor version, the VM keeps running while its disk and
+  memory are transferred. What changes in the meantime follows in ever shorter rounds. For the last one the VM pauses briefly and then continues on the new
+  host at the same point, with all open programs. If it constantly writes a great deal, the pause is longer. If the move is interrupted, it continues on the
+  old host, after a minute at the latest. The new host needs enough free memory. A suspended VM can be moved as well.
+  Only use this between your own hosts, because the new host relies on the state the old one sends.
+- If the processors differ, the VM is first shut down and starts on the new host after moving. When copying, the original then starts again.
+- When **moving**, the VM keeps its MAC addresses, priority, CPU limit and autostart. The original is only deleted once everything is safely stored on the new host
+  and nobody has started the original in the meantime. It is kept in the event of a power failure or interruption.
+- When **copying**, the copy gets its own MAC addresses.
+- Snapshots, inserted ISOs and schedules are not moved. The VM is first connected to the home network. An inserted CD is ejected afterwards.
+- The transfer is encrypted, including the disk contents. Only one takeover runs at a time; you may close the browser window.
 
-## Bedienung
-| Taste | Wirkung |
+## Keyboard controls on the host
+| Key | Effect |
 |---|---|
-| N | neue VM anlegen, mit eigener ISO oder dem mitgelieferten Linux |
-| I | ISO-Abbilder verwalten: von USB-Stick oder CD übernehmen, löschen |
-| E | CD im Laufwerk der VM wechseln oder auswerfen |
-| S / X | VM starten oder fortsetzen / herunterfahren, anhalten oder sofort ausschalten |
-| C oder Enter | Konsole der VM öffnen, zurück mit F12 oder Strg+] |
-| M | Snapshots der VM: anlegen (N), zurücksetzen (Z), löschen (D), Zeitplan (P) |
-| K | VM klonen |
-| U | VM umbenennen |
-| G | Festplatte vergrößern oder hinzufügen |
-| Z | zweite Festplatte und zweite Netzwerkkarte hinzufügen oder entfernen |
-| A | Autostart umschalten |
-| D | VM samt Festplatten löschen |
-| W | Netzwerk und Weboberfläche: Adresse, Passwort |
-| L | Systemprotokoll |
-| P / R | Host ausschalten / neu starten, laufende VMs werden vorher heruntergefahren oder angehalten |
+| N | create a new VM, with your own ISO or the bundled Linux |
+| I | manage ISO images: import from USB stick or CD, delete |
+| E | change or eject the CD in the VM's drive |
+| S / X | start or resume the VM / shut down, suspend or power off immediately |
+| C or Enter | open the VM's console, return with F12 or Ctrl+] |
+| M | snapshots of the VM: create (N), revert (Z), delete (D), schedule (P) |
+| K | clone the VM |
+| U | rename the VM |
+| G | enlarge or add a disk |
+| Z | add or remove the second disk and second network card |
+| A | toggle autostart |
+| D | delete the VM including its disks |
+| W | network and web interface: address, password |
+| L | system log |
+| P / R | shut down / restart the host; running VMs are shut down or suspended first |
 
-## VMs herunterfahren
-Fährst du ein Betriebssystem in der VM herunter, schaltet sich die VM danach selbst aus (ACPI). Vom Host aus geht es mit `X` und `H` oder
-im Browser mit „Herunterfahren“. Das wirkt wie ein kurzer Druck auf den Einschalter: Das Gastsystem beendet seine Programme und schaltet sich aus.
-Die Installation und der Startvorgang eines Systems reagieren meist noch nicht darauf. Dafür gibt es „Sofort ausschalten“ (`X` und `A`).
+## Shutting down VMs
+If you shut down an operating system in the VM, the VM then powers itself off (ACPI). From the host, use `X` and `H`, or
+“Shut down” (*Herunterfahren*) in the browser. This works like briefly pressing the power button: the guest ends its programs and powers off.
+The installation and boot process of a system usually do not respond to it yet. For that there is “Power off immediately” (*Sofort ausschalten*, `X` and `A`).
 
-Beim Ausschalten oder Neustarten des Hosts werden zuerst alle VMs heruntergefahren. Der Host wartet bis zu 90 Sekunden, mit Enter geht es am Host
-sofort weiter. VMs, die dann noch laufen oder kein ACPI kennen, werden hart ausgeschaltet.
+When the host is shut down or restarted, all VMs are shut down first. The host waits up to 90 seconds; pressing Enter on the host continues
+immediately. VMs that are still running then, or that do not know ACPI, are powered off hard.
 
-## Voraussetzungen
-- 64-Bit-CPU mit Intel VT-x, EPT und Unrestricted Guest (ab etwa 2010) oder AMD-V mit Nested Paging
-- mindestens 1 GB RAM, Datenträger ab 256 MB an SATA (AHCI) oder NVMe, mit 512- oder 4096-Byte-Sektoren (4Kn). Von Datenträgern mit 4096-Byte-Sektoren startet KernVisor nur mit UEFI, das liegt am BIOS der Rechner
-- Für das Netzwerk eine Karte von Intel (PRO/1000 bis I226, 1 und 2,5 Gbit/s) oder Realtek (8168, 8111, 8169). WLAN, 10-Gbit-Karten und
-  Realtek 8125 werden noch nicht unterstützt.
-- Tastaturen über PS/2 oder USB und USB-Sticks an allen üblichen Controllern: USB 3 (xHCI), USB 2 (EHCI) und USB 1.1 (UHCI, OHCI). Beides funktioniert auch hinter USB-Hubs, zum Beispiel im Monitor oder in der Tastatur, bis zu fünf hintereinander und mit höchstens 15 Anschlüssen je Hub.
-- Sollte ein Rechner beim Start an einem USB-Controller hängen bleiben, hilft das Wort `nousb`: im Startmenü `e` drücken, es an die Zeile mit `kernvisor.elf` anhängen und mit `F10` starten. KernVisor lässt dann alle USB-Geräte in Ruhe
+## Requirements
+- 64-bit CPU with Intel VT-x, EPT and Unrestricted Guest (from about 2010) or AMD-V with Nested Paging
+- at least 1 GB of RAM, a disk of 256 MB or more on SATA (AHCI) or NVMe, with 512-byte or 4096-byte sectors (4Kn). From disks with 4096-byte sectors KernVisor only boots with UEFI; this is due to the computers' BIOS
+- For the network, a card from Intel (PRO/1000 to I226, 1 and 2.5 Gbit/s) or Realtek (8168, 8111, 8169). Wi-Fi, 10 Gbit cards and
+  Realtek 8125 are not supported yet.
+- Keyboards via PS/2 or USB and USB sticks on all common controllers: USB 3 (xHCI), USB 2 (EHCI) and USB 1.1 (UHCI, OHCI). Both also work behind USB hubs, for example in the monitor or keyboard, up to five in a row and with at most 15 ports per hub.
+- If a computer hangs on a USB controller at startup, the word `nousb` helps: press `e` in the boot menu, append it to the line with `kernvisor.elf` and boot with `F10`. KernVisor then leaves all USB devices alone
 
-## Grenzen dieser Version
-- Zugriffe auf virtuelle Geräte bearbeitet immer nur ein Kern zur Zeit. Rechnen läuft gleichzeitig, viele kleine Ein- und Ausgaben teilen sich die Leistung.
-- Geeignet sind Linux-Systeme mit BIOS- oder UEFI-Start. Die Geräte für Windows sind vorbereitet, Windows selbst ist aber noch nicht getestet.
-- TPM und Secure Boot sind mit Linux geprüft. Damit sind zwei Voraussetzungen von Windows 11 erfüllt, getestet ist es noch nicht. Das TPM kann RSA mit 2048 und 3072 Bit, ECC mit P-256 und P-384 sowie AES, aber kein RSA mit 4096 Bit.
-- Grafikmodi mit 16 Farben werden nicht angezeigt. Die Maus gibt es nur im Browser, nicht am Bildschirm des Hosts.
-- IPv6: Umleitungen von Routern (ICMPv6 Redirect) beachtet der Host nicht. Beim Zurückkehren zu einer älteren Version gilt eine feste IPv6-Adresse dort nicht, der Host nimmt dann die vom Router.
-- Neue Festplatten werden vor dem ersten Start gelöscht. Bei großen Festplatten dauert das einige Minuten, der Fortschritt steht in der Liste.
-- Jede VM hat höchstens 8 Prozessoren, 60 GB RAM, zwei Festplatten und zwei Netzwerkkarten. Geprüft sind bisher 5 GB.
-- Auf Sticks mit NTFS lassen sich komprimierte und verschlüsselte Dateien und Sticks mit BitLocker nicht lesen, KernVisor zeigt dann einen Hinweis. Je Suche erscheinen höchstens 8 ISO-Dateien.
-- Snapshots nach Zeitplan enthalten nur die Festplatten, nicht den Arbeitsspeicher. Mit Arbeitsspeicher entsteht immer nur ein Snapshot zur selben Zeit.
-- Umziehen im laufenden Betrieb geht nur zwischen Rechnern mit gleichem Prozessor. HA und Cluster fehlen.
-- Speicher-Überbelegung belegt erst bei Bedarf und teilt leere Seiten. Seiten voller Nullen holt der Host im laufenden Betrieb zurück. Freigegebene Seiten mit altem Inhalt kommen nur zurück, wenn das Gastsystem den Ballon-Treiber geladen hat und freie Seiten meldet (Linux ab 5.7). Wird der Speicher knapp und lässt sich nichts zurückgewinnen, hält der Host die betroffene VM an.
-- Die Trennung der VMs ist nicht gegen Seitenkanalangriffe gehärtet. Nicht für wichtige Daten einsetzen.
-- Mit Ubuntu 20.04 geprüft: Zweitgeräte und Vergrößern der Festplatte, Installation über das Netzwerk mit virtio-Geräten, sowohl mit BIOS als auch mit UEFI, danach Betrieb mit beiden Gerätevarianten und mit einem oder zwei Prozessoren. Andere Distributionen sind noch nicht getestet.
-- Bisher nur in Emulatoren (QEMU, Bochs) geprüft, noch nicht auf echter Hardware. Bei den Netzwerkkarten betrifft das besonders
-  Intel I217 bis I226 und alle Realtek-Karten, die der Emulator nicht nachbildet.
+## Limits of this version
+- Access to virtual devices is always handled by one core at a time. Computing runs in parallel; many small I/O operations share the throughput.
+- Linux systems with BIOS or UEFI boot are suitable. The devices for Windows are prepared, but Windows itself has not been tested yet.
+- TPM and Secure Boot have been tested with Linux. This meets two requirements of Windows 11, which has not been tested yet. The TPM supports RSA with 2048 and 3072 bits, ECC with P-256 and P-384, and AES, but not RSA with 4096 bits.
+- Graphics modes with 16 colors are not displayed. The mouse is only available in the browser, not on the host's screen.
+- IPv6: The host ignores redirects from routers (ICMPv6 Redirect). When returning to an older version, a fixed IPv6 address does not apply there; the host then takes the one from the router.
+- New disks are erased before their first start. For large disks this takes a few minutes; the list shows the progress.
+- Each VM has at most 8 processors, 60 GB of RAM, two disks and two network cards. Up to 5 GB have been tested so far.
+- On NTFS sticks, compressed and encrypted files and sticks with BitLocker cannot be read; KernVisor then shows a note. At most 8 ISO files appear per search.
+- Scheduled snapshots only contain the disks, not the memory. Only one snapshot with memory can be created at a time.
+- Live migration only works between computers with the same processor. High availability and clustering are missing.
+- Memory overcommitment allocates on demand and shares empty pages. The host reclaims pages full of zeros during operation. Freed pages with old contents only come back if the guest has loaded the balloon driver and reports free pages (Linux from 5.7). If memory runs low and nothing can be reclaimed, the host pauses the VM concerned.
+- The isolation of VMs is not hardened against side-channel attacks. Do not use it for important data.
+- Tested with Ubuntu 20.04: second devices and disk enlargement, installation over the network with virtio devices, with both BIOS and UEFI, then operation with both device variants and with one or two processors. Other distributions have not been tested yet.
+- So far tested in emulators only (QEMU, Bochs), not on real hardware. For network cards this particularly concerns
+  Intel I217 to I226 and all Realtek cards the emulator does not reproduce.
 
-## Selbst bauen (Ubuntu 24.04)
+## Building it yourself (Ubuntu 24.04)
     apt install gcc make binutils xorriso grub-pc-bin grub-efi-amd64-bin grub-common mtools dosfstools busybox-static acpica-tools \
       ovmf linux-source-6.8.0 flex bison bc libelf-dev libssl-dev lz4 cpio console-setup-linux python3 g++ nasm uuid-dev patch curl
-    ./build.sh            # Ergebnis: build/kernvisor.iso, lädt dabei die Quellen fremder Bestandteile und prüft sie
-Tests: `cd tests && python3 install_test.py sata-bios` (auch `nvme-uefi`, `sata-uefi`, `nvme-bios`, `nvme4k-uefi` und `sata4k-uefi` für 4096-Byte-Sektoren, das letzte braucht ein QEMU mit `ide4k.patch`), benötigt
-QEMU ab Version 9 (Umgebungsvariable `QEMU`), `ovmf fdisk` und die Python-Pakete `pyte pillow`. `intel_test.py` benötigt `bochs` und eine ISO, die mit
-`KV_DEFAULT=3 python3 mkimage.py /tmp/bochs.iso` gebaut wurde. `web_test.py` prüft Netzwerk, Verschlüsselung und Weboberfläche und braucht ein QEMU mit `libslirp`. `ubuntu_test.py` installiert Ubuntu über das Netzwerk (mit dem Zusatz `uefi` über UEFI),
-`acpi_test.py` prüft damit das Herunterfahren, `devices_test.py` Festplatte, Netzwerkkarte und Maus. `apic_test.py` startet ein kleines Prüfsystem aus `apicguest/`.
-`smp_test.py` lässt mehrere VMs gleichzeitig rechnen und schaltet sie unter Last aus und ein. Die Umgebungsvariable `KV_SMP` gibt den anderen Tests
-mehrere Kerne, `KV_VCPU` den Ubuntu-Tests mehrere Prozessoren in der VM. Die Zeitmessungen in `apic_test.py` brauchen einen sonst ruhigen Rechner.
-`snapram_test.py` (Teile a, b, c) prüft Snapshots mit Arbeitsspeicher mit Abbruch, Stromausfall und Last, `snapram_linux_test.py` dasselbe mit Ubuntu.
-`snap_test.py` prüft Snapshots und Klone, `plan_test.py` den Zeitplan und das Löschen im laufenden Betrieb, `snap_model.c` rechnet sie mit vielen simulierten Stromausfällen durch.
-`mem_test.py` prüft VMs mit mehr als 3 GB Arbeitsspeicher, `overcommit_test.py` die Speicher-Überbelegung (mehr zugesagter als vorhandener RAM), `ova_test.py` den Austausch von OVA-Dateien, `ova_linux_test.py` dasselbe mit Ubuntu in einem fremden System, `ova_fuzz.py` und `zip_test.py` das Einlesen beschädigter Dateien, `balloon_test.py` das Ballon-Gerät mit dem mitgelieferten Linux, `balloon_linux_test.py` mit Ubuntu, `altstand_test.py` angehaltene VMs und Snapshots aus einer älteren Version, `reclaim_test.py` das Zurückholen leerer Seiten im laufenden Betrieb samt Prüfsummen bei knappem Speicher, `reserve_test.py` die Reservierung und Obergrenze je VM, `pool_test.py` die Ressourcenpools und die Alarme für VM-Fehler und Snapshots, `alarm_test.py` die übrigen Alarme, `health_test.py` die Gesundheit der Datenträger samt Alarmen, `mirror_test.py` und `mirror2_test.py` den gespiegelten Datenspeicher, `uplink_test.py` den Wechsel zwischen zwei Netzwerkkarten im Host, `lock_test.py` die Sperre zwischen den Prozessorkernen mit mehr Threads als Prozessoren, `page_test.py` bedient die Weboberfläche in Chrome und findet Fehler im Skript der Seite, `overview_test.py` die Live-Werte für den Gesamtüberblick, `netcap_test.py` die Bandbreitengrenze je VM, `fat_test.py` (benötigt `exfatprogs`) ISO-Dateien auf Sticks mit FAT16, FAT32 und exFAT.
-`fat_live_test.py` startet eine VM im Probebetrieb direkt von einer solchen Datei.
-QEMU 10.0.2 hat auf AMD mit mehreren Kernen eine Wettlaufsituation: `cpu_clear_ignne()` in `target/i386/tcg/system/fpu_helper.c` ändert bei FPU-Befehlen
-jedes Kerns ohne Sperre das Feld `hflags2` des ersten Kerns. Dabei geht selten dessen Nested-Paging-Kennzeichen verloren oder kehrt nach einem VM-Austritt zurück.
-Dann startet entweder ein Gastsystem („Neustart nach dreifachem Fehler“) oder der emulierte Host neu. Abhilfe für Tests: Das Feld nur ändern, wenn `HF2_IGNNE_MASK`
-gesetzt ist. Echte Prozessoren betrifft das nicht.
-Ebenfalls selten stellt QEMU 10.0.2 einem Gast auf AMD denselben Interrupt zweimal zu: `helper_vmrun()` in `target/i386/tcg/system/svm_helper.c` lässt nach
-`do_interrupt_x86_hardirq()` den Wert `cs->exception_index` stehen, und eine gleichzeitige Unterbrechung des Emulators wertet ihn als neue Ausnahme. Ein Gastkernel hält
-dann mit einer Meldung an. Abhilfe für Tests: den Wert danach auf -1 setzen.
-`tests/qemu-10.0.2.patch` enthält diese Anpassungen und auch die Sperre für CR8-Zugriffe (siehe unten), anzuwenden mit `patch -p1` im Quellcode von QEMU 10.0.2.
-`ntfs_test.py` liest echte NTFS-Abbilder mit zerstückelten Dateien und zerstückeltem Dateiverzeichnis und beschädigt sie tausendfach (`ntfs_fuzz.c` mit Speicherprüfung). Es läuft vor `fat_test.py` und braucht `ntfs-3g`.
-`hub_test.py` prüft Tastaturen und Sticks hinter langsamen und schnellen USB-Hubs, auch beim Umstecken. Dafür braucht QEMU zusätzlich `tests/qemu-hub.patch`: Es ergänzt schnelle Hubs und prüft die Angaben für den Controller streng.
-`usb2_test.py` prüft dasselbe an EHCI, UHCI und OHCI sowie an EHCI mit Begleitern wie auf Mainboards um 2010. `usb_bochs_test.py` wiederholt den Kern davon im Emulator Bochs, dessen Nachbildung unabhängig ist. Für `uhci` braucht es dort ein SeaBIOS ohne USB (`CONFIG_USB=n`), angegeben über eine eigene `bochsrc` in `KV_BOCHSRC`.
-Übersetzer für langsame Geräte in schnellen Hubs an EHCI bildet kein Emulator nach. Dieser Teil folgt der Spezifikation und ist bisher nicht praktisch geprüft.
-`hostnet_test.py` prüft das eigene VLAN der Weboberfläche mit Probezeit, Rückkehr und Stromausfall.
-`ip6_test.py` prüft IPv6 mit einer eigenen Gegenstelle, gefälschten Ankündigungen und 6000 veränderten Paketen, `ip6_linux_test.py` mit Ubuntu. `dhcp6_test.py` ergänzt einen DHCPv6-Server mit Fristen, Fälschungen und über 3000 veränderten Antworten sowie die feste Adresse und ihre Speicherung. `ip6_out_test.py` prüft eigene Verbindungen des Hosts mit Routern, DNS- und Zeitserver samt Fälschungen, `peer_test.py d` den Umzug über IPv6.
-`net_test.py` prüft die Trennung der Netzwerke und die VLAN-Kennzeichnung am Kabel, `switch_model.py` rechnet den Switch mit zufälligen Paketen durch.
-`grow_test.py` prüft das Vergrößern mit Umzug und Stromausfall, das Umbenennen und die Auslastung, `grow_linux_test.py` das Vergrößern mit Ubuntu, `stats_model.c` rechnet deren Verlauf über 30 Stunden durch.
-`second_test.py` prüft zweite Festplatte und zweite Netzwerkkarte mit Snapshots, Klon, Sicherung und Stromausfall, `second_linux_test.py` dasselbe Zubehör in Ubuntu mit BIOS und UEFI.
-`user_test.py` prüft Benutzerkonten und Rollen, `access_test.py` die Freigabe einzelner VMs samt Umgehungsversuchen, `sched_test.py` Priorität und Obergrenze.
-`backup_test.py` prüft das Sichern und Wiederherstellen: Vergleich jedes Sektors, Abbrüche, beschädigte Dateien und Stromausfall.
-`nas_test.py` sichert laufende VMs auf einen echten NFS-Server (braucht `nfs-ganesha nfs-ganesha-vfs rpcbind` und läuft als root), nach Zeitplan und mit Störungen, `nas2_test.py` auf einen eigenen, der Antworten zerstückelt, verliert oder verfälscht.
-`suspend_test.py` (Teile a, b, c) prüft Anhalten und Fortsetzen mit Stromausfall und Neustart des Hosts, `suspend_linux_test.py` dasselbe mit Ubuntu unter Last, mit BIOS oder UEFI und mit jeder Festplattenart,
-`intel_suspend_test.py` in Bochs auf dem Intel-Weg.
-`peer_test.py` prüft die Übernahme zwischen zwei Hosts (`a`), im laufenden Betrieb (`c`) und mit gefälschten Gegenstellen (`b`), `peer_linux_test.py` zieht ein installiertes Ubuntu im Betrieb hin und zurück um, `blk_test.py` vergleicht zufällige Zugriffe auf beide Sektorgrößen mit einem Modell, `takt_test.py` zählt die Takte des Zeitgebers in VMs mit wenig Rechenzeit (Testsystem in `takt.asm`, braucht `nasm`), `trk_test.py` vergleicht den nebenher kopierten Arbeitsspeicher Byte für Byte und zählt getippte Zeichen nach, `clock_test.py` prüft Zeitabgleich, Sommerzeit und gefälschte Antworten, `clock_model.py` vergleicht die Zeitzonen mit der Zeitzonendatenbank.
-`uefi_test.py` prüft den UEFI-Start mit einer ISO aus `mkuefios.sh`: Installation, Start von der Platte, gespeicherte Einstellungen und Klone.
-`tpm_test.py` prüft TPM und Secure Boot mit einer ISO aus `mktpmos.sh` (signierte Startkette von Ubuntu und `tpm2-tools`): nachgerechnete Messwerte, versiegeltes Geheimnis, abgelehnte Startdatei ohne Signatur und Klone.
-`tpm_move_test.py` lässt das TPM dauernd rechnen und hält die VM dabei an, setzt Snapshots zurück, sichert sie und zieht sie zwischen zwei Hosts um. `tpm_host.sh` baut das TPM als normales Programm mit Speicherprüfung,
-vergleicht es mit OpenSSL und verändert Befehle zufällig (`tpm_fuzz.c`). `tpm_forge_test.py` schiebt dem Host gefälschte TPM-Inhalte unter.
-`nvram_test.py` greift die UEFI-Einstellungen aus dem Gastsystem heraus an (`nvangriff.c`), mit dem Zusatz `alt` zur Gegenprobe gegen eine Version ohne Schutz. `nvram_move_test.py` prüft dasselbe mit Anhalten, Snapshots und Umzug.
-`flash_fuzz.c` zerstört die Einstellungen auf dem Entwicklungsrechner zufällig und lässt beim Speichern den Strom ausfallen.
-QEMU 10.0.2 bricht dabei selten mit „assertion failed: bql_locked“ ab, weil es bei CR8-Zugriffen einer VM eine eigene Sperre auslässt.
-`os_test.py` und `intel_iso_test.py` prüfen fremde Systeme mit einer ISO aus `mktestos.sh`.
+    ./build.sh            # Result: build/kernvisor.iso; downloads and verifies the sources of third-party components
 
-## Fremde Bestandteile auf der ISO
-BearSSL 0.6 (MIT, Thomas Pornin, unverändert, https://bearssl.org) ist in den Kernel eingebunden, der Lizenztext liegt auf der ISO.
-OVMF aus EDK II (BSD-2-Clause-Patent und weitere freie Lizenzen), gebaut aus dem Ubuntu-Quellpaket `edk2` 2024.02-2ubuntu0.10 mit den Einstellungen in `guest/mkuefi.sh` und einer kleinen Ergänzung (`guest/uefi.patch`). Der Lizenztext liegt auf der ISO.
-TPM 2.0: Referenz der Trusted Computing Group von Microsoft (BSD, https://github.com/microsoft/ms-tpm-20-ref, Stand `ee21db0a`) mit den Korrekturen in `src/tpm/referenz.patch`, darunter CVE-2025-2884, CVE-2026-6726 und CVE-2026-6727. Es rechnet mit BearSSL. Der Lizenztext liegt auf der ISO.
-Die Schlüssel für Secure Boot stammen von Microsoft und Ubuntu und kommen aus dem Ubuntu-Paket `ovmf`.
-SeaBIOS 1.16.3 (LGPL-3.0, unverändert, https://github.com/coreboot/seabios, Einstellungen in `build.sh`),
-Linux 6.8 (GPL-2.0), BusyBox 1.36.1 (GPL-2.0) und GRUB 2.12 (GPL-3.0) aus den Ubuntu-24.04-Quellpaketen, unverändert,
-Quellen: `apt source linux busybox grub2`. Bildschirmschrift: Terminus (SIL OFL 1.1).
+### Tests
+Run `cd tests && python3 install_test.py sata-bios` (also `nvme-uefi`, `sata-uefi`, `nvme-bios`, `nvme4k-uefi` and `sata4k-uefi` for 4096-byte sectors; the last one needs a QEMU with `ide4k.patch`). This requires
+QEMU 9 or later (environment variable `QEMU`), `ovmf fdisk` and the Python packages `pyte pillow`.
 
-## Aufbau
-`boot.S` Start und VM-Eintritt · `vmx.c` Intel · `svm.c` AMD · `smp.c` Prozessorkerne · `vm.c` Geräte und Scheduler · `pcdev.c` PC-Geräte für fremde Systeme · `ova.c` OVA und VMDK · `zip.c` Deflate · `apic.c` Interrupts · `flash.c` Speicher der UEFI-Einstellungen und Secure Boot · `tpm.c`, `tpm/` TPM 2.0 · `e1000.c` Intel-Netzwerkkarte · `snap.c` Snapshots · `clock.c` Uhr, Zeitzone und Zeitabgleich · `suspend.c` Anhalten und Fortsetzen · `backup.c` Sicherungsdateien · `move.c` Übernahme von einem anderen Host · `store.c` Partitionen, Datenspeicher,
-Installation · `net.c` Switch und TCP/IP · `ip6.c` IPv6 des Hosts · `nic.c` Netzwerkkarten · `tls.c` Verschlüsselung · `web.c`, `page.html` Weboberfläche · `block.c` SATA/NVMe · `mir.c` Spiegel · `ntfs.c` NTFS · `fat.c` Dateien auf USB-Sticks · `xhci.c`, `input.c` Tastatur · `usb2.c` ältere USB-Controller · `con.c` Bildschirm · `ui.c` Oberfläche
+**Installation, guests and processors**
+- `intel_test.py` needs `bochs` and an ISO built with `KV_DEFAULT=3 python3 mkimage.py /tmp/bochs.iso`.
+- `web_test.py` checks the network, encryption and web interface and needs a QEMU with `libslirp`. `page_test.py` operates the web interface in Chrome and finds errors in the page's script.
+- `ubuntu_test.py` installs Ubuntu over the network (with the addition `uefi` via UEFI), `acpi_test.py` uses it to check shutting down, `devices_test.py` the disk, network card and mouse.
+- `apic_test.py` starts a small test system from `apicguest/`. Its time measurements need an otherwise idle computer.
+- `smp_test.py` lets several VMs compute at once and powers them off and on under load. The environment variable `KV_SMP` gives the other tests several cores, `KV_VCPU` gives the Ubuntu tests several processors in the VM.
+- `lock_test.py` checks the lock between the processor cores with more threads than processors. `takt_test.py` counts the timer ticks in VMs with little CPU time (test system in `takt.asm`, needs `nasm`).
+- `uefi_test.py` checks UEFI boot with an ISO from `mkuefios.sh`: installation, booting from disk, stored settings and clones. `os_test.py` and `intel_iso_test.py` check other systems with an ISO from `mktestos.sh`.
 
-## Lizenz
-Der eigene Code von KernVisor steht unter der [MIT-Lizenz](LICENSE). Für fremde Bestandteile gelten eigene Lizenzen, siehe [Lizenzhinweise](LIZENZHINWEISE.md).
+**Memory and resources**
+- `mem_test.py` checks VMs with more than 3 GB of memory, `overcommit_test.py` memory overcommitment, `reclaim_test.py` reclaiming empty pages during operation including checksums when memory is low.
+- `balloon_test.py` checks the balloon device with the bundled Linux, `balloon_linux_test.py` with Ubuntu.
+- `reserve_test.py` checks reservation and limit per VM, `pool_test.py` the resource pools and the alarms for VM errors and snapshots, `sched_test.py` priority and CPU limit, `netcap_test.py` the bandwidth limit per VM.
+- `overview_test.py` checks the live values of the overview, `alarm_test.py` the remaining alarms, `health_test.py` the disk health including alarms.
+
+**Snapshots, suspending and migration**
+- `snap_test.py` checks snapshots and clones, `plan_test.py` the schedule and deletion during operation; `snap_model.c` runs them through many simulated power failures.
+- `snapram_test.py` (parts a, b, c) checks snapshots with memory under interruption, power failure and load, `snapram_linux_test.py` the same with Ubuntu.
+- `suspend_test.py` (parts a, b, c) checks suspending and resuming with power failure and host restart, `suspend_linux_test.py` the same with Ubuntu under load, with BIOS or UEFI and every disk type, `intel_suspend_test.py` in Bochs on the Intel path. `altstand_test.py` checks suspended VMs and snapshots from an older version.
+- `peer_test.py` checks taking over a VM between two hosts (`a`), during operation (`c`), with forged counterparts (`b`) and over IPv6 (`peer_test.py d`). `peer_linux_test.py` moves an installed Ubuntu back and forth during operation. `trk_test.py` compares the memory copied alongside byte by byte and recounts typed characters.
+
+**Disks, backups and file formats**
+- `blk_test.py` compares random accesses on both sector sizes with a model. `mirror_test.py` and `mirror2_test.py` check the mirrored datastore.
+- `grow_test.py` checks enlarging with relocation and power failure, renaming and the usage history, `grow_linux_test.py` enlarging with Ubuntu; `stats_model.c` runs the history through 30 hours.
+- `second_test.py` checks the second disk and second network card with snapshots, clone, backup and power failure, `second_linux_test.py` the same in Ubuntu with BIOS and UEFI.
+- `backup_test.py` checks backup and restore: comparison of every sector, interruptions, damaged files and power failure.
+- `nas_test.py` backs up running VMs to a real NFS server (needs `nfs-ganesha nfs-ganesha-vfs rpcbind` and runs as root), on schedule and with disruptions; `nas2_test.py` uses its own server that fragments, loses or falsifies replies.
+- `ova_test.py` checks the exchange of OVA files, `ova_linux_test.py` the same with Ubuntu in another system, `ova_fuzz.py` and `zip_test.py` the reading of damaged files.
+- `fat_test.py` (needs `exfatprogs`) checks ISO files on sticks with FAT16, FAT32 and exFAT, `fat_live_test.py` starts a VM in trial mode directly from such a file.
+- `ntfs_test.py` reads real NTFS images with fragmented files and a fragmented file table and damages them thousands of times (`ntfs_fuzz.c` with memory checking). It runs before `fat_test.py` and needs `ntfs-3g`.
+
+**Network, clock and accounts**
+- `net_test.py` checks the separation of networks and the VLAN tagging on the cable; `switch_model.py` runs the switch through random packets. `uplink_test.py` checks switching between two network cards in the host.
+- `hostnet_test.py` checks the web interface's own VLAN with trial period, return and power failure.
+- `ip6_test.py` checks IPv6 with its own counterpart, forged announcements and 6000 altered packets, `ip6_linux_test.py` with Ubuntu. `dhcp6_test.py` adds a DHCPv6 server with lease times, forgeries and over 3000 altered replies, as well as the fixed address and its storage. `ip6_out_test.py` checks the host's own connections with routers, DNS and time servers including forgeries.
+- `clock_test.py` checks time synchronization, daylight saving time and forged replies; `clock_model.py` compares the time zones with the time zone database.
+- `user_test.py` checks user accounts and roles, `access_test.py` access to individual VMs including attempts to bypass it.
+
+**TPM, Secure Boot and UEFI settings**
+- `tpm_test.py` checks the TPM and Secure Boot with an ISO from `mktpmos.sh` (Ubuntu's signed boot chain and `tpm2-tools`): recalculated measurements, a sealed secret, a rejected unsigned boot file and clones.
+- `tpm_move_test.py` keeps the TPM computing while the VM is suspended, reverted to snapshots, backed up and moved between two hosts. `tpm_host.sh` builds the TPM as a normal program with memory checking, compares it with OpenSSL and alters commands at random (`tpm_fuzz.c`). `tpm_forge_test.py` feeds the host forged TPM contents.
+- `nvram_test.py` attacks the UEFI settings from inside the guest (`nvangriff.c`), with the addition `alt` as a cross-check against a version without protection. `nvram_move_test.py` checks the same with suspending, snapshots and migration. `flash_fuzz.c` damages the settings at random on the development computer and cuts the power while saving.
+
+**USB**
+- `hub_test.py` checks keyboards and sticks behind slow and fast USB hubs, also when replugging. QEMU additionally needs `tests/qemu-hub.patch` for this: it adds fast hubs and strictly checks the data for the controller.
+- `usb2_test.py` checks the same on EHCI, UHCI and OHCI and on EHCI with companions as on mainboards from around 2010. `usb_bochs_test.py` repeats the core of it in the Bochs emulator, whose implementation is independent. For `uhci` it needs a SeaBIOS without USB (`CONFIG_USB=n`), specified through your own `bochsrc` in `KV_BOCHSRC`.
+- No emulator reproduces translators for slow devices in fast hubs on EHCI. This part follows the specification and has not been tested in practice yet.
+
+### Notes on QEMU 10.0.2
+`tests/qemu-10.0.2.patch` contains the workarounds for all three points below. Apply it with `patch -p1` in the QEMU 10.0.2 source code. Real processors are not affected by the first one.
+- On AMD with several cores there is a race condition: `cpu_clear_ignne()` in `target/i386/tcg/system/fpu_helper.c` changes the field `hflags2` of the first core on FPU instructions
+  of any core without a lock. In rare cases its nested paging flag is lost or returns after a VM exit.
+  Then either a guest (“restart after triple fault”) or the emulated host restarts. Workaround: only change the field if `HF2_IGNNE_MASK` is set.
+- Also rarely, QEMU delivers the same interrupt twice to a guest on AMD: `helper_vmrun()` in `target/i386/tcg/system/svm_helper.c` leaves the value `cs->exception_index` in place after
+  `do_interrupt_x86_hardirq()`, and a simultaneous interruption of the emulator treats it as a new exception. A guest kernel then
+  stops with a message. Workaround: set the value to -1 afterwards.
+- QEMU rarely aborts with “assertion failed: bql_locked” because it omits one of its own locks when a VM accesses CR8.
+
+## Third-party components on the ISO
+- **BearSSL 0.6** (MIT, Thomas Pornin, unmodified, https://bearssl.org) is built into the kernel; the license text is on the ISO.
+- **OVMF from EDK II** (BSD-2-Clause-Patent and other free licenses), built from the Ubuntu source package `edk2` 2024.02-2ubuntu0.10 with the settings in `guest/mkuefi.sh` and a small addition (`guest/uefi.patch`). The license text is on the ISO.
+- **TPM 2.0:** the Trusted Computing Group's reference implementation by Microsoft (BSD, https://github.com/microsoft/ms-tpm-20-ref, revision `ee21db0a`) with the fixes in `src/tpm/referenz.patch`, including CVE-2025-2884, CVE-2026-6726 and CVE-2026-6727. It uses BearSSL for its computations. The license text is on the ISO.
+- **The Secure Boot keys** come from Microsoft and Ubuntu and are taken from the Ubuntu package `ovmf`.
+- **SeaBIOS 1.16.3** (LGPL-3.0, unmodified, https://github.com/coreboot/seabios, settings in `build.sh`).
+- **Linux 6.8** (GPL-2.0), **BusyBox 1.36.1** (GPL-2.0) and **GRUB 2.12** (GPL-3.0) from the Ubuntu 24.04 source packages, unmodified. Sources: `apt source linux busybox grub2`.
+- **Screen font:** Terminus (SIL OFL 1.1).
+
+## Structure
+`boot.S` startup and VM entry · `vmx.c` Intel · `svm.c` AMD · `smp.c` processor cores · `vm.c` devices and scheduler · `pcdev.c` PC devices for other systems · `ova.c` OVA and VMDK · `zip.c` Deflate · `apic.c` interrupts · `flash.c` storage of the UEFI settings and Secure Boot · `tpm.c`, `tpm/` TPM 2.0 · `e1000.c` Intel network card · `snap.c` snapshots · `clock.c` clock, time zone and time synchronization · `suspend.c` suspending and resuming · `backup.c` backup files · `move.c` takeover from another host · `store.c` partitions, datastore,
+installation · `net.c` switch and TCP/IP · `ip6.c` IPv6 of the host · `nic.c` network cards · `tls.c` encryption · `web.c`, `page.html` web interface · `block.c` SATA/NVMe · `mir.c` mirror · `ntfs.c` NTFS · `fat.c` files on USB sticks · `xhci.c`, `input.c` keyboard · `usb2.c` older USB controllers · `con.c` screen · `ui.c` user interface
+
+## License
+KernVisor's own code is available under the [MIT License](LICENSE). Third-party components have their own licenses, see the [license notes (German)](LIZENZHINWEISE.md).

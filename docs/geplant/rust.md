@@ -1,5 +1,7 @@
 # Schrittweise Umsetzung in Rust: Vorschläge
 
+[English](../roadmap/rust.md) · **Deutsch**
+
 **Status:** Entwurf. Der Kernel besteht heute aus C und etwas Assembler.
 
 ## Ziel

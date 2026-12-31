@@ -1,5 +1,7 @@
 # Geplant
 
+[English](ROADMAP.md) · **Deutsch**
+
 Diese Liste zeigt, was für KernVisor vorgesehen ist. Die Reihenfolge ist ein Vorschlag, feste Termine gibt es nicht.
 
 ## Große Vorhaben
