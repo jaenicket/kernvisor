@@ -3,7 +3,7 @@
 Ein eigenständiger Typ-1-Hypervisor für x86-64 mit eigenem Kernel. Er ist aus öffentlicher Dokumentation
 (Intel SDM, AMD APM, ACPI-, AHCI-, NVMe-, xHCI-, EHCI-, UHCI-, OHCI- und virtio-Spezifikation) neu geschrieben und enthält keinen Code von VMware.
 
-**Herunterladen:** Fertige ISO-Dateien stehen unter [Releases](https://github.com/jaenicket/kernvisor/releases). Bebilderte Hilfe gibt es im [Wiki](https://github.com/jaenicket/kernvisor/wiki).
+**Herunterladen:** Fertige ISO-Dateien stehen unter [Releases](https://github.com/jaenicket/kernvisor/releases). Bebilderte Hilfe gibt es im [Wiki](https://github.com/jaenicket/kernvisor/wiki). Was als Nächstes kommt, steht unter [Geplant](GEPLANT.md).
 
 ## Installation
 1. ISO auf einen USB-Stick schreiben (Rufus im DD-Modus, balenaEtcher oder `dd`) oder als CD in eine Test-VM einlegen.
